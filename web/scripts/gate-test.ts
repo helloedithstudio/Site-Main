@@ -1,0 +1,23 @@
+// Join lock and waitlist email checks. Run:  npx tsx scripts/gate-test.ts
+import assert from "node:assert/strict";
+import { joinGate } from "../lib/join/gate";
+import { waitlistEmail } from "../lib/waitlistEmail";
+
+const LOCKED = ["/api/join/start", "/api/join/callback", "/api/join/submit", "/api/join/github/callback"];
+const OPEN = ["/api/join/sweep", "/api/join/release", "/api/join/invite-profiles", "/waitlist", "/", "/api/waitlist", "/joined"];
+
+assert.deepEqual(joinGate("/join", false), { action: "redirect", to: "/waitlist" });
+assert.deepEqual(joinGate("/join/", false), { action: "redirect", to: "/waitlist" });
+for (const p of LOCKED) assert.equal(joinGate(p, false).action, "notfound", p);
+for (const p of OPEN) assert.equal(joinGate(p, false).action, "next", p);
+for (const p of ["/join", ...LOCKED, ...OPEN]) assert.equal(joinGate(p, true).action, "next", "live " + p);
+console.log("PASS  join gate, both states");
+
+const bad = `"><script>alert(1)</script>@x.com`;
+const m = waitlistEmail({ email: bad, joinedAt: "2026-12-03T10:00:00Z" });
+assert.ok(m.html.includes("https://edith-plum.vercel.app/images/edith-letters.png"));
+assert.ok(m.html.includes("&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;@x.com"));
+assert.ok(!m.html.includes("<script"));
+assert.ok(m.html.includes("3 December 2026") && m.subject.includes("DRAFT") && m.text.includes("DRAFT"));
+assert.ok(m.text.includes(bad));
+console.log("PASS  waitlist email");
