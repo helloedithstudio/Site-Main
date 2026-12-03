@@ -5,6 +5,7 @@
 // the low-power-mode test video, header and the small-screen menu.
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { gsap } from "@/lib/runtime/gsap";
 import { getRuntime } from "@/lib/runtime";
 import { useMounted, useResizeFlags } from "@/lib/runtime/hooks";
@@ -13,6 +14,9 @@ import MobileMenu from "./MobileMenu";
 import { LOGO } from "@/lib/logo";
 
 const BIAS = 300;
+
+// Pages that stand alone: no preloader, header or menu. The waitlist is its own page.
+const BARE = new Set(["/waitlist"]);
 
 // the preloader shows the wordmark, 240px wide, dissolving in through the noise mask
 const PRELOADER_W = 240;
@@ -50,9 +54,11 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   const logo = useRef<SVGSVGElement>(null);
   const mounted = useMounted();
   const { small } = useResizeFlags();
+  const bare = BARE.has(usePathname());
 
   useEffect(() => {
     getRuntime().resize.mounted();
+    if (BARE.has(window.location.pathname)) return; // standalone pages skip the preloader
     let tl: gsap.core.Timeline | null = null;
     let cancelled = false;
     (async () => {
@@ -104,26 +110,30 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <div ref={temp} className="fixed inset-0 pointer-events-none bg-black z-[9999]" />
-      <svg
-        ref={mask}
-        className="fixed inset-0 size-full z-[9999] pointer-events-none text-brown-darker will-change-transform js-t-mask"
-        aria-hidden="true"
-      >
-        <defs>
-          <MaskFilter id="page-mask-filter" flood />
-          <MaskFilter id="logo-mask-filter" flood={false} />
-        </defs>
-        <rect x="0" y="0" width="100%" height="100%" style={{ filter: "url(#page-mask-filter)" }} />
-        <svg ref={logo} x="50%" y="50%" overflow="visible" className="opacity-0">
-          <g transform={`translate(${-PRELOADER_W / 2} ${-PRELOADER_H / 2})`} filter="url(#logo-mask-filter)">
-            <image href="/images/edith-logo.png" width={PRELOADER_W} height={PRELOADER_H} />
-          </g>
-        </svg>
-      </svg>
+      {bare ? null : (
+        <>
+          <div ref={temp} className="fixed inset-0 pointer-events-none bg-black z-[9999]" />
+          <svg
+            ref={mask}
+            className="fixed inset-0 size-full z-[9999] pointer-events-none text-brown-darker will-change-transform js-t-mask"
+            aria-hidden="true"
+          >
+            <defs>
+              <MaskFilter id="page-mask-filter" flood />
+              <MaskFilter id="logo-mask-filter" flood={false} />
+            </defs>
+            <rect x="0" y="0" width="100%" height="100%" style={{ filter: "url(#page-mask-filter)" }} />
+            <svg ref={logo} x="50%" y="50%" overflow="visible" className="opacity-0">
+              <g transform={`translate(${-PRELOADER_W / 2} ${-PRELOADER_H / 2})`} filter="url(#logo-mask-filter)">
+                <image href="/images/edith-logo.png" width={PRELOADER_W} height={PRELOADER_H} />
+              </g>
+            </svg>
+          </svg>
+        </>
+      )}
       <video id="test-video" src={TEST_VIDEO} className="fixed invisible" muted autoPlay playsInline loop />
-      <Header />
-      {!mounted ? <span /> : small ? <MobileMenu /> : null}
+      {bare ? null : <Header />}
+      {bare ? null : !mounted ? <span /> : small ? <MobileMenu /> : null}
       <div data-mobile-scroll-content="">{children}</div>
     </div>
   );
