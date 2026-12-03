@@ -13,7 +13,7 @@ const dateOf = (iso: string) => {
 const PARAS = [
   "You're on the edith waitlist.",
   "Joining isn't open yet. We'll write to you once more, when your spot opens.",
-  "If this wasn't you, ignore this email, or reply and we'll remove you.",
+  "If this wasn't you, you can ignore this email.",
 ];
 const FOOT = "edith · a club of builders that runs itself";
 

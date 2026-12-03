@@ -1,12 +1,14 @@
-/* /waitlist, a page of its own. Palette from docs/affinity-brief.md: black page, cream text (never white),
-   gold accent, red only for the logo dot and errors, no grey panels. */
+/* /waitlist, a page of its own. Palette from docs/affinity-brief.md (black page, cream text, never white, no grey
+   panels), with terminal green for hover and focus (Kevin 2026-12-03) and red only for errors. */
 .wl {
+  --cream: #ece7e0;
+  --green: #00ff41;
   min-height: 100svh;
   display: grid;
   place-items: center;
   padding: 56px 20px;
   background: #000;
-  color: #ece7e0;
+  color: var(--cream);
   text-align: center;
 }
 .wl-col { width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; }
@@ -15,52 +17,62 @@
   margin: 0;
   font-family: "Funnel Display", sans-serif;
   font-weight: 300;
-  font-size: clamp(38px, 7vw, 60px);
+  font-size: clamp(36px, 7vw, 60px);
   line-height: 1.05;
   letter-spacing: -0.02em;
 }
-.wl-sub { margin: 22px 0 36px; max-width: 420px; font: 17px/1.5 "Host Grotesk", sans-serif; color: rgba(236, 231, 224, 0.7); }
-.wl-form { width: 100%; }
-.wl-row { display: flex; gap: 10px; }
+.wl-sub { margin: 22px 0 36px; max-width: 420px; text-wrap: balance; font: 17px/1.5 "Host Grotesk", sans-serif; color: rgba(236, 231, 224, 0.7); }
+.wl-form { width: 100%; max-width: 460px; }
+.wl-pill {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 6px 0 22px;
+  border: 1px solid rgba(236, 231, 224, 0.3);
+  border-radius: 999px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.wl-pill:focus-within { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); } /* the input's focus ring */
+.wl-pill.is-error { border-color: #d64238; }
 .wl-input {
   flex: 1;
   min-width: 0;
-  height: 52px;
-  padding: 0 20px;
-  background: #000;
-  color: #ece7e0;
-  border: 1px solid rgba(236, 231, 224, 0.3);
-  border-radius: 999px;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--cream);
+  caret-color: var(--green);
   font: 16px/1 "Host Grotesk", sans-serif;
+  text-align: left;
 }
 .wl-input::placeholder { color: rgba(236, 231, 224, 0.45); }
-.wl-input[aria-invalid="true"] { border-color: #d64238; }
 .wl-btn {
-  height: 52px;
-  padding: 0 26px;
+  height: 44px;
+  padding: 0 16px;
+  background: transparent;
   border: 0;
   border-radius: 999px;
-  background: #ece7e0;
-  color: #000;
-  font: 500 16px/1 "Host Grotesk", sans-serif;
+  color: var(--cream);
+  font: 500 13px/1 "Roboto Mono", monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: color 0.2s;
 }
-.wl-btn:hover { background: #ffbc09; }
+.wl-btn:hover { color: var(--green); }
+.wl-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .wl-btn:disabled { opacity: 0.6; cursor: default; }
-.wl-input:focus-visible,
-.wl-btn:focus-visible { outline: 2px solid #ffbc09; outline-offset: 3px; }
+.wl-arrow { display: inline-block; transition: transform 0.2s; }
+.wl-btn:hover .wl-arrow { transform: translateX(3px); }
 .wl-status { min-height: 24px; margin-top: 18px; font: 16px/1.5 "Host Grotesk", sans-serif; }
 .wl-status p { margin: 0; }
 .wl-err { color: #d64238; }
-.wl-privacy { margin: 28px 0 0; max-width: 420px; font: 12px/1.6 "Roboto Mono", monospace; color: rgba(236, 231, 224, 0.5); }
+.wl-privacy { margin: 26px 0 0; max-width: 420px; text-wrap: balance; font: 12px/1.6 "Roboto Mono", monospace; color: rgba(236, 231, 224, 0.5); }
 .wl-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-@media (max-width: 520px) {
-  .wl-row { flex-direction: column; }
-  .wl-input { flex: none; } /* flex: 1 would size it by height in a column and squash it */
-  .wl-btn { width: 100%; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .wl-btn { transition: none; }
+  .wl-pill, .wl-btn, .wl-arrow { transition: none; }
+  .wl-btn:hover .wl-arrow { transform: none; }
 }

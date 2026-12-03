@@ -59,7 +59,7 @@ export default function Waitlist() {
             <label htmlFor="waitlist-email" className="sr-only">
               Email
             </label>
-            <div className="wl-row">
+            <div className={`wl-pill${state.kind === "error" ? " is-error" : ""}`}>
               <input
                 id="waitlist-email"
                 className="wl-input"
@@ -76,8 +76,8 @@ export default function Waitlist() {
                 aria-invalid={state.kind === "error"}
                 aria-describedby="waitlist-status waitlist-privacy"
               />
-              <button type="submit" className="wl-btn" disabled={busy}>
-                {busy ? "Joining…" : "Join the waitlist"}
+              <button type="submit" className="wl-btn" disabled={busy} aria-label="Join the waitlist">
+                {busy ? "Joining" : "Join"} <span className="wl-arrow" aria-hidden="true">→</span>
               </button>
             </div>
             {/* A trap for bots: people never see or fill this. */}
@@ -103,8 +103,7 @@ export default function Waitlist() {
         </div>
 
         <p id="waitlist-privacy" className="wl-privacy">
-          We&apos;ll email you once to confirm you&apos;re on the list, and once more when your spot opens. Reply to either email and
-          we&apos;ll remove you.
+          One email to confirm, one when your spot opens. Nothing else.
         </p>
       </div>
     </main>
