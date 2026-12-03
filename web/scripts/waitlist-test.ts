@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { handleWaitlist, waitlistRun, RATE_MAX, type Run } from "../lib/waitlist";
+import { sendWaitlistConfirmation } from "../lib/waitlistMail";
 
 /** Just the commands the handler uses. */
 function fakeRedis() {
@@ -89,6 +90,31 @@ const NOW = new Date("2026-12-03T10:00:00Z");
     const r = fakeRedis();
     await handleWaitlist({ body: { email: "s@b.co", source: "https://evil.example" }, ip: "9.9.9.9" }, r.run, NOW);
     assert.equal(JSON.parse(r.hash.get("s@b.co")!).source, "/waitlist");
+  });
+
+  await t("a new sign-up queues one confirmation; a duplicate, the honeypot and a bad email queue none", async () => {
+    const r = fakeRedis();
+    const sent: string[] = [];
+    const notify = (email: string) => void sent.push(email);
+    await handleWaitlist({ body: { email: " New@B.co " }, ip: "10.0.0.1" }, r.run, NOW, notify);
+    await handleWaitlist({ body: { email: "new@b.co" }, ip: "10.0.0.2" }, r.run, NOW, notify);
+    await handleWaitlist({ body: { email: "bot@b.co", website: "x" }, ip: "10.0.0.3" }, r.run, NOW, notify);
+    await handleWaitlist({ body: { email: "nope" }, ip: "10.0.0.4" }, r.run, NOW, notify);
+    assert.deepEqual(sent, ["new@b.co"]);
+  });
+
+  await t("a notify that throws never turns a stored sign-up into an error", async () => {
+    const r = fakeRedis();
+    const boom = () => {
+      throw new Error("mail down");
+    };
+    const out = await handleWaitlist({ body: { email: "t@b.co" }, ip: "10.0.0.5" }, r.run, NOW, boom);
+    assert.deepEqual(out.body, { ok: true, status: "added" });
+    assert.equal(r.hash.has("t@b.co"), true);
+  });
+
+  await t("no Gmail settings: the mailer sends nothing and says so", async () => {
+    assert.equal(await sendWaitlistConfirmation("a@b.co", NOW, {} as NodeJS.ProcessEnv), false);
   });
 
   console.log(`${passed} passed`);

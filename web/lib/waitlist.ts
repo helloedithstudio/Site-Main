@@ -22,7 +22,12 @@ export function waitlistRun(env: NodeJS.ProcessEnv = process.env): Run | null {
 
 const fail = (status: number, message: string): WaitlistResult => ({ status, body: { ok: false, message } });
 
-export async function handleWaitlist(input: { body: unknown; ip: string }, run: Run | null, now = new Date()): Promise<WaitlistResult> {
+export async function handleWaitlist(
+  input: { body: unknown; ip: string },
+  run: Run | null,
+  now = new Date(),
+  notify?: (email: string, at: Date) => void,
+): Promise<WaitlistResult> {
   const b = (input.body && typeof input.body === "object" ? input.body : {}) as Record<string, unknown>;
 
   // Honeypot: a person never sees this field. Answer like a success so a bot learns nothing; nothing is stored.
@@ -41,9 +46,16 @@ export async function handleWaitlist(input: { body: unknown; ip: string }, run: 
     if (hits === 1) await run("EXPIRE", key, RATE_WINDOW_SECONDS);
     if (hits > RATE_MAX) return fail(429, "Too many tries. Please wait a few minutes.");
 
-    // HSETNX is atomic: 1 = new, 0 = already there. One person, one entry.
-    const added = await run("HSETNX", HASH, email, JSON.stringify({ at: now.toISOString(), source }));
-    return { status: 200, body: { ok: true, status: Number(added) === 1 ? "added" : "exists" } };
+    // HSETNX is atomic: 1 = new, 0 = already there. One person, one entry, so one confirmation email per address, ever.
+    const added = Number(await run("HSETNX", HASH, email, JSON.stringify({ at: now.toISOString(), source }))) === 1;
+    if (added) {
+      try {
+        notify?.(email, now);
+      } catch (e) {
+        console.error("waitlist: confirmation not queued", e); // the sign-up is stored either way
+      }
+    }
+    return { status: 200, body: { ok: true, status: added ? "added" : "exists" } };
   } catch {
     return fail(502, "We could not save that just now. Nothing was saved. Please try again in a minute.");
   }

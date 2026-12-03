@@ -1,4 +1,4 @@
-// DRAFT: the waitlist confirmation email. Rendering only; nothing here sends. Table layout and inline CSS so Gmail keeps it.
+// The waitlist confirmation email (sent by lib/waitlistMail.ts). Table layout and inline CSS so Gmail keeps it.
 const SITE = "https://edith-plum.vercel.app";
 const LETTERS = `${SITE}/images/edith-letters.png`; // white on transparent: always sits on black
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
@@ -19,7 +19,7 @@ const FOOT = "edith · a club of builders that runs itself";
 
 export function waitlistEmail({ email, joinedAt }: { email: string; joinedAt: string }) {
   const when = dateOf(joinedAt);
-  const subject = "[DRAFT] You're on the edith waitlist";
+  const subject = "You're on the edith waitlist";
   const p = (t: string) => `<p style="margin:0 0 16px;font:16px/1.5 ${FONT};color:#1d1d1f">${esc(t)}</p>`;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:#ffffff">
@@ -30,7 +30,6 @@ export function waitlistEmail({ email, joinedAt }: { email: string; joinedAt: st
 <td align="left" valign="middle"><img src="${LETTERS}" width="96" alt="edith" style="display:block;border:0;width:96px;height:auto"></td>
 <td align="right" valign="middle" style="font:300 28px/1 ${FONT};color:#c7c7cc">Waitlist</td>
 </tr></table></td></tr>
-<tr><td style="padding:12px 28px 4px;font:11px/1.4 ${FONT};color:#b45309;letter-spacing:.08em">DRAFT, NOT SENT</td></tr>
 <tr><td style="padding:12px 28px 24px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f5f7;border-radius:14px"><tr>
 <td width="112" valign="middle" style="padding:20px 0 20px 20px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#000000" style="background:#000000;border-radius:14px;padding:30px 14px"><img src="${LETTERS}" width="60" alt="" style="display:block;border:0;width:60px;height:auto"></td></tr></table></td>
@@ -46,7 +45,7 @@ ${PARAS.map(p).join("\n")}
 </td></tr>
 <tr><td style="padding:20px 28px 32px;border-top:1px solid #d2d2d7;font:12px/1.5 ${FONT};color:#86868b">${esc(FOOT)}</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = ["[DRAFT, NOT SENT]", "", "You're on the list", when ? `Joined ${when}` : "", email, "", "Hello,", "", ...PARAS.flatMap((t) => [t, ""]), "edith", "", "--", FOOT]
+  const text = ["You're on the list", when ? `Joined ${when}` : "", email, "", "Hello,", "", ...PARAS.flatMap((t) => [t, ""]), "edith", "", "--", FOOT]
     .filter((l, i, a) => !(l === "" && a[i - 1] === ""))
     .join("\n");
   return { subject, html, text };

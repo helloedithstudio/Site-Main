@@ -80,12 +80,12 @@ export default function Waitlist() {
           <div id="waitlist-status" role="status" aria-live="polite" className="type-body-md text-white">
             {state.kind === "added" ? <h2 className="type-h3">You&apos;re on the list</h2> : null}
             {state.kind === "exists" ? <h2 className="type-h3">You&apos;re already on the list</h2> : null}
-            {done ? <p>We&apos;ll email you once, when your spot opens.</p> : null}
+            {state.kind === "added" ? <p>A confirmation is on its way to your inbox.</p> : null}
             {state.kind === "error" ? <p className="join-err">{state.message}</p> : null}
           </div>
 
           <p id="waitlist-privacy" className="type-caption edith-muted">
-            Your email is used once, to tell you when your spot opens. Reply to that email and we&apos;ll remove you.
+            We&apos;ll email you once to confirm you&apos;re on the list, and once more when your spot opens. Reply to either email and we&apos;ll remove you.
           </p>
         </form>
       </section>
