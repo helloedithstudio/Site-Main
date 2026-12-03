@@ -27,7 +27,7 @@ const ch = (name: string) => `<span class="edith-ch">${name}</span>`;
 const discord = (label: string = brand.cta): LinkItem => ({
   id: `discord-${label}`,
   label,
-  internal: { id: "join", type: "page", title: label, slug: "join" },
+  internal: { id: "join", type: "page", title: label, slug: JOIN_LIVE ? "join" : "waitlist" },
   external: "",
 });
 const anchor = (slug: string, label: string): LinkItem => ({
