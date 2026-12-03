@@ -48,7 +48,7 @@ export default function Waitlist() {
           className="wl-logo"
         />
         <h1 className="wl-hook">
-          A legion of builders
+          A <span className="edith-gradword wl-marble">legion</span> of builders
           <br />
           that runs itself.
         </h1>

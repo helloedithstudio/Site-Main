@@ -21,6 +21,24 @@
   line-height: 1.05;
   letter-spacing: -0.02em;
 }
+/* "legion" in the hero marble: public/images/marble-word.webp is the hero's colorA field with its vein masks as soft
+   light, floored so no letter goes dark. Always on, slowly drifting. .edith-gradword (styles/edith.css) is the fallback. */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .wl-hook .wl-marble {
+    background: url("/images/marble-word.webp") 0% 30% / 320% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 0 20px rgb(247 12 90 / 0.22));
+    animation: wl-marble 14s ease-in-out infinite alternate;
+  }
+}
+@keyframes wl-marble {
+  from { background-position: 0% 30%; }
+  to { background-position: 100% 70%; }
+}
+@media (forced-colors: active) {
+  .wl-hook .wl-marble { background: none; filter: none; -webkit-text-fill-color: currentColor; }
+}
 .wl-sub { margin: 22px 0 36px; max-width: 420px; text-wrap: balance; font: 17px/1.5 "Host Grotesk", sans-serif; color: rgba(236, 231, 224, 0.7); }
 .wl-form { width: 100%; max-width: 460px; }
 .wl-pill {
@@ -74,5 +92,6 @@
 .wl-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .wl-pill, .wl-btn, .wl-arrow { transition: none; }
+  .wl-hook .wl-marble { animation: none; }
   .wl-btn:hover .wl-arrow { transform: none; }
 }
