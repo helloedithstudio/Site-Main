@@ -1,6 +1,6 @@
 "use client";
 
-// /waitlist: one email field. Reuses the join page's shell and form styles (styles/join.css). DRAFT copy, pending approval.
+// /waitlist: one email field. Reuses the join page's shell and form styles (styles/join.css). Copy approved by Kevin 2026-12-03.
 
 import { useState, type FormEvent } from "react";
 import Footer from "../Footer";
@@ -42,7 +42,7 @@ export default function Waitlist() {
           <br />
           the list
         </h1>
-        <p className="type-body-lg text-white hb-lead">Not everything is open yet. Leave your email and we will write to you when your spot opens.</p>
+        <p className="type-body-lg text-white hb-lead">edith is a club of builders that runs itself. Joining isn&apos;t open yet: leave your email and we&apos;ll write when your spot opens.</p>
       </header>
 
       <section className="join site-max px-20 s:px-0">
@@ -80,12 +80,12 @@ export default function Waitlist() {
           <div id="waitlist-status" role="status" aria-live="polite" className="type-body-md text-white">
             {state.kind === "added" ? <h2 className="type-h3">You&apos;re on the list</h2> : null}
             {state.kind === "exists" ? <h2 className="type-h3">You&apos;re already on the list</h2> : null}
-            {done ? <p>Nothing is sent right now. We will email you when your spot opens.</p> : null}
+            {done ? <p>We&apos;ll email you once, when your spot opens.</p> : null}
             {state.kind === "error" ? <p className="join-err">{state.message}</p> : null}
           </div>
 
           <p id="waitlist-privacy" className="type-caption edith-muted">
-            Your email is used once, to tell you when your spot opens. Reply to that email and we will remove you.
+            Your email is used once, to tell you when your spot opens. Reply to that email and we&apos;ll remove you.
           </p>
         </form>
       </section>
