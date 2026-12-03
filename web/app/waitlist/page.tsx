@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Waitlist from "@/components/waitlist/Waitlist";
-import "@/styles/docs.css";
-import "@/styles/legion.css";
-import "@/styles/join.css";
+import "@/styles/waitlist.css";
 
 export const metadata: Metadata = {
   title: "Waitlist | edith",

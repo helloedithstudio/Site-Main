@@ -1,11 +1,15 @@
 "use client";
 
-// /waitlist: one email field. Reuses the join page's shell and form styles (styles/join.css). Copy approved by Kevin 2026-12-03.
+// /waitlist: a page of its own (SiteShell drops the preloader, header and menu here; no footer).
+// Palette and type from docs/affinity-brief.md. Copy approved by Kevin 2026-12-03.
 
 import { useState, type FormEvent } from "react";
-import Footer from "../Footer";
+import Image from "next/image";
+import { LOGO } from "@/lib/logo";
 
 type State = { kind: "idle" | "submitting" } | { kind: "added" | "exists" } | { kind: "error"; message: string };
+
+const LOGO_W = 150;
 
 export default function Waitlist() {
   const [state, setState] = useState<State>({ kind: "idle" });
@@ -33,63 +37,76 @@ export default function Waitlist() {
   const busy = state.kind === "submitting";
 
   return (
-    <main id="main" className="hb-main">
-      <div className="hb-bg" aria-hidden="true" />
-      <header className="hb-hero site-max px-20 s:px-0">
-        <p className="type-caption uppercase text-gold">Waitlist</p>
-        <h1 className="type-display-xl edith-hero-title">
-          Get on
+    <main id="main" className="wl">
+      <div className="wl-col">
+        <Image
+          src="/images/edith-logo.png"
+          alt="edith"
+          width={LOGO_W}
+          height={Math.round((LOGO_W * LOGO.height) / LOGO.width)}
+          priority
+          className="wl-logo"
+        />
+        <h1 className="wl-hook">
+          A legion of builders
           <br />
-          the list
+          that runs itself.
         </h1>
-        <p className="type-body-lg text-white hb-lead">edith is a club of builders that runs itself. Joining isn&apos;t open yet: leave your email and we&apos;ll write when your spot opens.</p>
-      </header>
+        <p className="wl-sub">Joining isn&apos;t open yet. Leave your email and we&apos;ll write when your spot opens.</p>
 
-      <section className="join site-max px-20 s:px-0">
-        <form className="join-card" onSubmit={submit} noValidate>
-          {done ? null : (
-            <>
-              <div className="join-field">
-                <label htmlFor="waitlist-email">Email</label>
-                <input
-                  id="waitlist-email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  maxLength={254}
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  aria-invalid={state.kind === "error"}
-                  aria-describedby="waitlist-status waitlist-privacy"
-                />
-              </div>
-              {/* A trap for bots: people never see or fill this. */}
-              <div className="join-trap" aria-hidden="true">
-                <label htmlFor="waitlist-website">Website</label>
-                <input id="waitlist-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
-              </div>
-              <button type="submit" className="join-btn" disabled={busy}>
-                {busy ? "Joining..." : "Join the waitlist"}
+        {done ? null : (
+          <form className="wl-form" onSubmit={submit} noValidate>
+            <label htmlFor="waitlist-email" className="sr-only">
+              Email
+            </label>
+            <div className="wl-row">
+              <input
+                id="waitlist-email"
+                className="wl-input"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={254}
+                required
+                placeholder="Your email address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={state.kind === "error"}
+                aria-describedby="waitlist-status waitlist-privacy"
+              />
+              <button type="submit" className="wl-btn" disabled={busy}>
+                {busy ? "Joining…" : "Join the waitlist"}
               </button>
-            </>
-          )}
+            </div>
+            {/* A trap for bots: people never see or fill this. */}
+            <div className="wl-trap" aria-hidden="true">
+              <label htmlFor="waitlist-website">Website</label>
+              <input id="waitlist-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            </div>
+          </form>
+        )}
 
-          <div id="waitlist-status" role="status" aria-live="polite" className="type-body-md text-white">
-            {state.kind === "added" ? <h2 className="type-h3">You&apos;re on the list</h2> : null}
-            {state.kind === "exists" ? <h2 className="type-h3">You&apos;re already on the list</h2> : null}
-            {state.kind === "added" ? <p>A confirmation is on its way to your inbox.</p> : null}
-            {state.kind === "error" ? <p className="join-err">{state.message}</p> : null}
-          </div>
+        <div id="waitlist-status" role="status" aria-live="polite" className="wl-status">
+          {state.kind === "added" ? (
+            <p>
+              <strong>You&apos;re on the list.</strong> A confirmation is on its way to your inbox.
+            </p>
+          ) : null}
+          {state.kind === "exists" ? (
+            <p>
+              <strong>You&apos;re already on the list.</strong>
+            </p>
+          ) : null}
+          {state.kind === "error" ? <p className="wl-err">{state.message}</p> : null}
+        </div>
 
-          <p id="waitlist-privacy" className="type-caption edith-muted">
-            We&apos;ll email you once to confirm you&apos;re on the list, and once more when your spot opens. Reply to either email and we&apos;ll remove you.
-          </p>
-        </form>
-      </section>
-      <Footer />
+        <p id="waitlist-privacy" className="wl-privacy">
+          We&apos;ll email you once to confirm you&apos;re on the list, and once more when your spot opens. Reply to either email and
+          we&apos;ll remove you.
+        </p>
+      </div>
     </main>
   );
 }
