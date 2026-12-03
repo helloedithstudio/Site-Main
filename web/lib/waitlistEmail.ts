@@ -1,6 +1,6 @@
 // The waitlist confirmation email (sent by lib/waitlistMail.ts). Table layout and inline CSS so Gmail keeps it.
 const SITE = "https://edith-plum.vercel.app";
-const LETTERS = `${SITE}/images/edith-letters.png`; // white on transparent: always sits on black
+const LETTERS = `${SITE}/images/edith-logo.png`; // the light wordmark (cream letters, red dot, no STUDIO): always sits on black
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");

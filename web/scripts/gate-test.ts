@@ -15,7 +15,7 @@ console.log("PASS  join gate, both states");
 
 const bad = `"><script>alert(1)</script>@x.com`;
 const m = waitlistEmail({ email: bad, joinedAt: "2026-12-03T10:00:00Z" });
-assert.ok(m.html.includes("https://edith-plum.vercel.app/images/edith-letters.png"));
+assert.ok(m.html.includes("https://edith-plum.vercel.app/images/edith-logo.png"));
 assert.ok(m.html.includes("&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;@x.com"));
 assert.ok(!m.html.includes("<script"));
 assert.ok(m.html.includes("3 December 2026") && m.subject === "You're on the edith waitlist" && !(m.html + m.text).includes("DRAFT"));
