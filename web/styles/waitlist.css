@@ -1,0 +1,97 @@
+/* /waitlist, a page of its own. Palette from docs/affinity-brief.md (black page, cream text, never white, no grey
+   panels), with terminal green for hover and focus (Kevin 2026-12-03) and red only for errors. */
+.wl {
+  --cream: #ece7e0;
+  --green: #00ff41;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 56px 20px;
+  background: #000;
+  color: var(--cream);
+  text-align: center;
+}
+.wl-col { width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; }
+.wl-logo { display: block; width: 150px; height: auto; margin-bottom: 52px; }
+.wl-hook {
+  margin: 0;
+  font-family: "Funnel Display", sans-serif;
+  font-weight: 300;
+  font-size: clamp(36px, 7vw, 60px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+/* "legion" in the hero marble: public/images/marble-word.webp is the hero's colorA field with its vein masks as soft
+   light, floored so no letter goes dark. Always on, slowly drifting. .edith-gradword (styles/edith.css) is the fallback. */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .wl-hook .wl-marble {
+    background: url("/images/marble-word.webp") 0% 30% / 320% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 0 20px rgb(247 12 90 / 0.22));
+    animation: wl-marble 14s ease-in-out infinite alternate;
+  }
+}
+@keyframes wl-marble {
+  from { background-position: 0% 30%; }
+  to { background-position: 100% 70%; }
+}
+@media (forced-colors: active) {
+  .wl-hook .wl-marble { background: none; filter: none; -webkit-text-fill-color: currentColor; }
+}
+.wl-sub { margin: 22px 0 36px; max-width: 420px; text-wrap: balance; font: 17px/1.5 "Host Grotesk", sans-serif; color: rgba(236, 231, 224, 0.7); }
+.wl-form { width: 100%; max-width: 460px; }
+.wl-pill {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 6px 0 22px;
+  border: 1px solid rgba(236, 231, 224, 0.3);
+  border-radius: 999px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.wl-pill:focus-within { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); } /* the input's focus ring */
+.wl-pill.is-error { border-color: #d64238; }
+.wl-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--cream);
+  caret-color: var(--green);
+  font: 16px/1 "Host Grotesk", sans-serif;
+  text-align: left;
+}
+.wl-input::placeholder { color: rgba(236, 231, 224, 0.45); }
+.wl-btn {
+  height: 44px;
+  padding: 0 16px;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  color: var(--cream);
+  font: 500 13px/1 "Roboto Mono", monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.wl-btn:hover { color: var(--green); }
+.wl-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.wl-btn:disabled { opacity: 0.6; cursor: default; }
+.wl-arrow { display: inline-block; transition: transform 0.2s; }
+.wl-btn:hover .wl-arrow { transform: translateX(3px); }
+.wl-status { min-height: 24px; margin-top: 18px; font: 16px/1.5 "Host Grotesk", sans-serif; }
+.wl-status p { margin: 0; }
+.wl-err { color: #d64238; }
+.wl-privacy { margin: 26px 0 0; max-width: 420px; text-wrap: balance; font: 12px/1.6 "Roboto Mono", monospace; color: rgba(236, 231, 224, 0.5); }
+.wl-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .wl-pill, .wl-btn, .wl-arrow { transition: none; }
+  .wl-hook .wl-marble { animation: none; }
+  .wl-btn:hover .wl-arrow { transform: none; }
+}
