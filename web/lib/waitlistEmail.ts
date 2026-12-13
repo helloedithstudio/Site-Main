@@ -15,10 +15,10 @@ const FOOT = "edith · a legion of builders that runs itself";
 
 export function waitlistEmail({ email, joinedAt, link, leave, invite }: { email: string; joinedAt: string; link: string; leave: string; invite: boolean }) {
   const when = dateOf(joinedAt);
-  const subject = invite ? "Your invitation to edith" : "Confirm your place on the edith waitlist";
+  const subject = invite ? "Your invitation to the Legion" : "Confirm your place on the edith waitlist";
   const action = invite ? "Start onboarding" : "Confirm my email";
   const PARAS = invite ? [
-    "The doors are open. Bring something you’re working on, even if it’s still a question.",
+    "Welcome to the Legion. Bring a rough sketch, a stubborn bug, or a question you’ve been saving for the right person.",
     "Open this invitation within seven days. Join the Discord server, connect Discord and GitHub, then choose what to share with the community. You become a Catalyst when you finish the form.",
   ] : [
     "Confirm this address within 24 hours and we’ll write once more when your invitation is ready.",

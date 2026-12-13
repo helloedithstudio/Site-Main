@@ -25,4 +25,9 @@ assert.ok(m.html.includes("&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;@x.com
 assert.ok(!m.html.includes("<script"));
 assert.ok(m.html.includes("3 December 2026") && m.subject.includes("Confirm") && m.text.includes("https://example.org/verify") && !(m.html + m.text).includes("DRAFT"));
 assert.ok(m.text.includes(bad));
-console.log("PASS  waitlist email");
+const invitation = waitlistEmail({ email: "test@example.org", link: "https://example.org/start", leave: "https://example.org/leave", invite: true, joinedAt: "2026-12-03T10:00:00Z" });
+for (const version of [invitation.html, invitation.text]) {
+  assert.ok(version.includes("Welcome to the Legion."));
+  assert.ok(version.includes("https://example.org/start") && version.includes("https://example.org/leave"));
+}
+console.log("PASS  waitlist email and Legion invitation");
