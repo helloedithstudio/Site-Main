@@ -57,4 +57,4 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           if [ -z "$RETRY_URL" ] || [ -z "$CRON_SECRET" ]; then exit 0; fi
-          curl --proto '=https' --fail --silent --show-error --max-time 65 -X POST -H "Authorization: Bearer $CRON_SECRET" "$RETRY_URL"
+          curl --proto '=https' --fail-with-body --silent --show-error --max-time 65 -X POST -H "Authorization: Bearer $CRON_SECRET" "$RETRY_URL"

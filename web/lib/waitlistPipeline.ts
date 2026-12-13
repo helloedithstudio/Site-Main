@@ -204,5 +204,13 @@ export function pipeline(run: Run, secret: string, origin: string, clock = Date.
       return dispatch(id, deliver, live);
     }));
   }
-  return { prune, register, redeem, sessionFor, bind, invite, dispatch, batch, idFor };
+  async function counts() {
+    const [verified, queued, errors, used] = await Promise.all([
+      run("ZCARD", ready), run("ZCARD", due), run("ZCARD", failed),
+      run("ZCOUNT", budget, clock() - DAY + 1, "+inf"),
+    ]);
+    return { verified: Number(verified), queued: Number(queued), failed: Number(errors), available: Math.max(0, MAIL_LIMIT - Number(used)) };
+  }
+
+  return { counts, prune, register, redeem, sessionFor, bind, invite, dispatch, batch, idFor };
 }

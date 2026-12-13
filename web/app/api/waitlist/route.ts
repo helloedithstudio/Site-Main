@@ -1,6 +1,7 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { configuredPipeline, handleWaitlist, waitlistRun } from "@/lib/waitlist";
 import { clientIp, verifyChallenge } from "@/lib/turnstile";
+import { mailReady } from "@/lib/waitlistOps";
 import { sendLetter } from "@/lib/waitlistMail";
 import { SESSION, SESSION_SECONDS } from "@/lib/waitlistPipeline";
 import { INVITE_ONLY, JOIN_LIVE } from "@/lib/join/constants";
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
     } catch { return error(503, "Please try your link again in a minute."); }
   }
   if (JOIN_LIVE && !INVITE_ONLY) return error(409, "Registration is open. Visit the join page.");
-  if (process.env.NODE_ENV === "production" && (!process.env.GMAIL_USER?.trim() || !process.env.GMAIL_APP_PASSWORD?.trim()))
+  if (process.env.NODE_ENV === "production" && !mailReady())
     return error(503, "Confirmation emails are temporarily unavailable. Please try again later.");
   const ip = clientIp(req.headers, !!process.env.VERCEL);
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
@@ -50,6 +51,7 @@ export async function POST(req: NextRequest) {
     return error(503, "The signup security check is temporarily unavailable.");
   const challenge = secret ? (token: unknown) => verifyChallenge(token, ip, req.nextUrl.hostname, secret) : undefined;
   const result = await handleWaitlist({ body, ip }, waitlistRun(), new Date(), id => {
+    if (!mailReady()) return;
     after(async () => {
       try { await service.dispatch(id, sendLetter); }
       catch { console.error("Waitlist worker unavailable"); }

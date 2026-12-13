@@ -1,6 +1,7 @@
 import { cronAuthorised } from "@/lib/join/cron";
 import { JOIN_LIVE } from "@/lib/join/constants";
 import { configuredPipeline } from "@/lib/waitlist";
+import { mailReady, retryReport } from "@/lib/waitlistOps";
 import { sendLetter } from "@/lib/waitlistMail";
 
 export const maxDuration = 60;
@@ -12,7 +13,9 @@ export async function POST(req: Request) {
   if (!service) return new Response(null, { status: 503 });
   try {
     await service.prune();
+    if (!mailReady()) return Response.json({ ok: false, paused: true, ...await service.counts() }, { status: 503 });
     const results = await service.batch(false, 5, sendLetter, JOIN_LIVE);
-    return Response.json({ results });
+    const report = retryReport(results, (await service.counts()).failed);
+    return Response.json(report, { status: report.ok ? 200 : 503 });
   } catch { return new Response(null, { status: 503 }); }
 }

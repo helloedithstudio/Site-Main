@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { handleWaitlist, waitlistRun, RATE_MAX, type Run } from "../lib/waitlist";
+import { checkLaunch, environmentId, retryReport } from "../lib/waitlistOps";
 import { clientIp, verifyChallenge } from "../lib/turnstile";
 import { sendLetter } from "../lib/waitlistMail";
 import { pipeline, type Letter } from "../lib/waitlistPipeline";
@@ -212,6 +213,21 @@ const NOW = new Date("2026-12-03T10:00:00Z");
     assert.equal(r.hash.size, 0);
   });
 
+  await t("a failed attempt, expired delivery or dead letter fails monitoring", async () => {
+    assert.equal(retryReport(["sent", "deferred"], 0).ok, true);
+    assert.equal(retryReport(["failed"], 0).ok, false);
+    assert.equal(retryReport(["expired"], 0).ok, false);
+    assert.equal(retryReport([], 1).ok, false);
+  });
+  await t("launch checks deployed gates, mail, database and sender before selecting recipients", async () => {
+    const env = { NODE_ENV: "test", NEXT_PUBLIC_SITE_URL: "https://test.local", GMAIL_USER: "test@example.org", GMAIL_APP_PASSWORD: "fixture",
+      WAITLIST_SECRET: secret, CRON_SECRET: secret, WAITLIST_MAIL_ENABLED: "true", UPSTASH_REDIS_REST_URL: "https://test.local/db" } as NodeJS.ProcessEnv;
+    const status = { environment: environmentId(env), joinLive: true, inviteOnly: true, onboardingReady: true, mailReady: true, failed: 0 };
+    await checkLaunch(env, async () => Response.json(status));
+    for (const change of [{joinLive:false},{inviteOnly:false},{onboardingReady:false},{mailReady:false},{failed:1},{environment:"other"}])
+      await assert.rejects(checkLaunch(env, async () => Response.json({ ...status, ...change })));
+    await assert.rejects(checkLaunch(env, async () => new Response(null, { status: 403 })));
+  });
   await t("signup requires the right Turnstile action and hostname before storing anything", async () => {
     const headers = new Headers({ "x-real-ip": "a", "x-forwarded-for": "b, c" });
     assert.equal(clientIp(headers, true), "a");
