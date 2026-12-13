@@ -4,7 +4,14 @@ import { joinGate, requireDrySweep } from "../lib/join/gate";
 import { waitlistEmail } from "../lib/waitlistEmail";
 
 const LOCKED = ["/api/join/start", "/api/join/callback", "/api/join/submit", "/api/join/github/callback"];
-const OPEN = ["/api/join/sweep", "/api/join/release", "/api/join/invite-profiles", "/waitlist", "/", "/api/waitlist", "/joined"];
+const OPEN = ["/api/join/sweep", "/waitlist", "/api/waitlist", "/api/waitlist/status", "/api/waitlist/retry", "/images/edith-logo.png", "/fonts/funnel-display-latin.woff2"];
+for (const path of ["/", "/docs", "/legion/", "/joined", "/studio", "/anything"]) {
+  assert.deepEqual(joinGate(path, false), { action: "redirect", to: "/waitlist" });
+  assert.equal(joinGate(path, true, true).action, "redirect");
+  assert.equal(joinGate(path, true).action, "next");
+}
+assert.equal(joinGate("/join", true, true).action, "next");
+assert.equal(joinGate("/api/pitch", false).action, "notfound");
 
 assert.deepEqual(joinGate("/join", false), { action: "redirect", to: "/waitlist" });
 assert.deepEqual(joinGate("/join/", false), { action: "redirect", to: "/waitlist" });

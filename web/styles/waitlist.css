@@ -101,3 +101,5 @@
 .wl-actions .wl-btn { border: 1px solid currentColor; }
 
 .wl-check { margin: 16px auto 0; max-width: 350px; min-height: 65px; }
+.wl-privacy summary { cursor: pointer; text-decoration: underline; padding: 8px; }
+.wl-privacy summary:is(:hover, :focus-visible) { color: var(--green); }
