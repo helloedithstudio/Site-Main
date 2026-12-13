@@ -16,7 +16,7 @@ import { LOGO } from "@/lib/logo";
 const BIAS = 300;
 
 // Pages that stand alone: no preloader, header or menu. The waitlist is its own page.
-const BARE = new Set(["/waitlist"]);
+const BARE = new Set(["/waitlist", "/join"]);
 
 // the preloader shows the wordmark, 240px wide, dissolving in through the noise mask
 const PRELOADER_W = 240;

@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { fakeDiscord } from "./fakes/discord";
 import { joinConfig, type JoinConfig } from "../lib/join/config";
 import { planSweep, type Member } from "../lib/join/plan";
-import { signToken, verifyToken } from "../lib/join/token";
+import { matchesFormSession, signToken, verifyToken } from "../lib/join/token";
 import { clean, esc, validateForm } from "../lib/join/form";
 import { runSweep, MAX_KICKS_PER_RUN } from "../lib/join/sweep";
 import { withLock } from "../lib/join/lock";
@@ -112,6 +112,16 @@ const R = { catalyst: "r-cat", pending: "r-pend", reminded: "r-rem", exempt: "r-
   // ------------------------------------------------------------ token
   const secret = "s".repeat(40);
   const base = { u: "1", n: "n", d: "", j: ago(1) };
+  await t("browser session: refreshing works, switching accounts invalidates the previous tab", () => {
+    const now = NOW.getTime();
+    const form = { ...base, p: "form" as const, e: now + HOUR, gh: { i: "1", l: "maya", n: "Maya", c: ago(30) } };
+    const first = signToken(secret, form);
+    const session = verifyToken(secret, first, "form", now)!.r;
+    assert.ok(matchesFormSession(secret, first, session, now));
+    assert.equal(matchesFormSession(secret, signToken(secret, { ...form, u: "2" }), session, now), false);
+    assert.equal(matchesFormSession(secret, first, undefined, now), false);
+    assert.equal(matchesFormSession(secret, first, session, now + 2 * HOUR), false);
+  });
   await t("token: signed tokens verify, and fail when tampered, expired, wrong purpose or wrong secret", () => {
     const tok = signToken(secret, { p: "form", ...base, e: NOW.getTime() + HOUR });
     assert.equal(verifyToken(secret, tok, "form", NOW.getTime())?.u, "1");

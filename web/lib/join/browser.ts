@@ -7,7 +7,7 @@ import { configuredPipeline } from "../waitlist";
 
 // Derive a different token-signing key per browser journey. Both OAuth callbacks
 // and the final form must carry the same browser and invitation cookies.
-export async function browserJoin(start = false) {
+export async function browserJoin(start = false, readOnly = false) {
   const config = joinConfig();
   // A launch invitation cannot be completed with only one provider.
   if (!config.ok || !config.cfg.requireGithub) return null;
@@ -16,7 +16,7 @@ export async function browserJoin(start = false) {
   const service = session ? configuredPipeline() : null;
   if (session && !service) return null;
   if (session && !await service?.sessionFor(session)) {
-    jar.delete(SESSION);
+    if (!readOnly) jar.delete(SESSION);
     return null;
   }
   const browser = start ? randomBytes(32).toString("hex") : jar.get("edith_flow")?.value;

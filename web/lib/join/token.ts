@@ -1,6 +1,6 @@
 // Signed tokens use a per-browser key supplied by the route handlers.
 
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export type Purpose = "state" | "link" | "form";
 export type TokenPayload = {
@@ -28,7 +28,7 @@ const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const mac = (secret: string, body: string) => createHmac("sha256", secret).update(body).digest();
 
 export function signToken(secret: string, payload: Omit<TokenPayload, "r"> & { r?: string }): string {
-  const full: TokenPayload = { ...payload, r: payload.r ?? b64(createHmac("sha256", secret).update(String(Math.random()) + Date.now()).digest()).slice(0, 12) };
+  const full: TokenPayload = { ...payload, r: payload.r ?? randomBytes(16).toString("base64url") };
   const body = b64(JSON.stringify(full));
   return `${body}.${b64(mac(secret, body))}`;
 }
@@ -53,4 +53,11 @@ export function verifyToken(secret: string, token: unknown, purpose: Purpose, no
   } catch {
     return null;
   }
+}
+
+// A second sign-in replaces the cookie for every tab. Never submit an earlier
+// tab's profile under the new account.
+export function matchesFormSession(secret: string, token: unknown, session: unknown, now = Date.now()) {
+  const claims = verifyToken(secret, token, "form", now);
+  return !!claims?.gh && typeof session === "string" && claims.r === session;
 }
