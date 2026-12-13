@@ -27,7 +27,7 @@ console.log("PASS  join gate and restricted Discord sweeps");
 
 const bad = `"><script>alert(1)</script>@x.com`;
 const m = waitlistEmail({ email: bad, link: "https://example.org/verify", leave: "https://example.org/leave", invite: false, joinedAt: "2026-12-03T10:00:00Z" });
-assert.ok(m.html.includes("https://edith-plum.vercel.app/images/edith-logo.png"));
+assert.ok(m.html.includes("Confirm my email") && m.html.includes("24 hours"));
 assert.ok(m.html.includes("&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;@x.com"));
 assert.ok(!m.html.includes("<script"));
 assert.ok(m.html.includes("3 December 2026") && m.subject.includes("Confirm") && m.text.includes("https://example.org/verify") && !(m.html + m.text).includes("DRAFT"));
@@ -36,5 +36,12 @@ const invitation = waitlistEmail({ email: "test@example.org", link: "https://exa
 for (const version of [invitation.html, invitation.text]) {
   assert.ok(version.includes("Welcome to the Legion."));
   assert.ok(version.includes("https://example.org/start") && version.includes("https://example.org/leave"));
+}
+for (const message of [m, invitation]) {
+  assert.doesNotMatch(message.html, /<img\b|url\(/i);
+  assert.ok(message.html.includes("edith<span"));
+  assert.deepEqual([...message.html.matchAll(/href="([^"]+)"/g)].map(match => match[1]),
+    [message === invitation ? "https://example.org/start" : "https://example.org/verify", "https://example.org/leave"]);
+  assert.ok(message.text.includes("https://example.org/leave"));
 }
 console.log("PASS  waitlist email and Legion invitation");

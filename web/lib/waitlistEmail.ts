@@ -1,6 +1,4 @@
-// The waitlist confirmation email (sent by lib/waitlistMail.ts). Table layout and inline CSS so Gmail keeps it.
-const SITE = "https://edith-plum.vercel.app";
-const LETTERS = `${SITE}/images/edith-logo.png`; // the light wordmark (cream letters, red dot, no STUDIO): always sits on black
+// Keep the wordmark and actions readable even when mail clients block remote images.
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -29,26 +27,31 @@ export function waitlistEmail({ email, joinedAt, link, leave, invite }: { email:
 <body style="margin:0;padding:0;background:#ffffff">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff"><tr><td align="center" style="padding:0">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">
-<tr><td style="background:#000000;padding:20px 28px">
+<tr><td style="padding:32px 20px 22px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td align="left" valign="middle"><img src="${LETTERS}" width="96" alt="edith" style="display:block;border:0;width:96px;height:auto"></td>
-<td align="right" valign="middle" style="font:300 28px/1 ${FONT};color:#c7c7cc">Waitlist</td>
+<td style="font:500 34px/1.2 ${FONT};letter-spacing:-2px;color:#171719">edith<span style="color:#d64136">.</span></td>
+<td align="right" style="font:400 24px/1.2 ${FONT};color:#68686e">${invite ? "Legion" : "Waitlist"}</td>
 </tr></table></td></tr>
-<tr><td style="padding:12px 28px 24px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f5f7;border-radius:14px"><tr>
-<td width="112" valign="middle" style="padding:20px 0 20px 20px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#000000" style="background:#000000;border-radius:14px;padding:30px 14px"><img src="${LETTERS}" width="60" alt="" style="display:block;border:0;width:60px;height:auto"></td></tr></table></td>
-<td valign="middle" style="padding:20px 20px 20px 20px">
-<div style="font:600 20px/1.3 ${FONT};color:#1d1d1f">${esc(subject)}</div>
-${when ? `<div style="font:14px/1.5 ${FONT};color:#6e6e73;padding-top:4px">Joined ${esc(when)}</div>` : ""}
-<div style="font:14px/1.5 ${FONT};color:#6e6e73">${esc(email)}</div>
-</td></tr></table></td></tr>
-<tr><td style="padding:0 28px 8px">
-<p style="margin:0 0 16px;font:16px/1.5 ${FONT};color:#1d1d1f">Hello,</p>
-${PARAS.map(p).join("\n")}
-<p><a href="${esc(link)}">${action}</a></p><p><a href="${esc(leave)}">Leave the waitlist</a></p>
-<p style="margin:0 0 24px;font:16px/1.5 ${FONT};color:#1d1d1f">edith</p>
+<tr><td bgcolor="#f5f5f7" style="padding:24px 20px;background:#f5f5f7">
+<h1 style="margin:0;font:600 21px/1.25 ${FONT};color:#1d1d1f">${esc(subject)}</h1>
+${when ? `<div style="font:14px/1.5 ${FONT};color:#606065;padding-top:8px">Joined ${esc(when)}</div>` : ""}
+<div dir="ltr" style="font:14px/1.5 ${FONT};color:#606065;word-break:break-all">${esc(email)}</div>
 </td></tr>
-<tr><td style="padding:20px 28px 32px;border-top:1px solid #d2d2d7;font:12px/1.5 ${FONT};color:#86868b">${esc(FOOT)}</td></tr>
+<tr><td style="padding:26px 20px 8px">
+${p("Hello,")}
+${p(PARAS[0])}
+${invite ? p(PARAS[1]) : ""}
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0"><tr>
+<td bgcolor="#0066cc" style="background:#0066cc;border-radius:7px">
+<a href="${esc(link)}" style="display:inline-block;padding:12px 21px;font:500 16px/20px ${FONT};color:#ffffff;text-decoration:none">${action}</a>
+</td></tr></table>
+${invite ? "" : p(PARAS[1])}
+${p("edith")}
+</td></tr>
+<tr><td style="padding:18px 20px 32px;border-top:1px solid #d2d2d7;font:13px/1.6 ${FONT};color:#626266">
+${esc(FOOT)}<br>
+<a href="${esc(leave)}" style="display:inline-block;padding:8px 0;color:#505056;text-decoration:underline">Leave the waitlist</a>
+</td></tr>
 </table></td></tr></table></body></html>`;
   const text = [subject, when ? `Joined ${when}` : "", email, "", "Hello,", "", ...PARAS.flatMap((t) => [t, ""]), action, link, "", "Leave the waitlist", leave, "", "edith", "", "--", FOOT]
     .filter((l, i, a) => !(l === "" && a[i - 1] === ""))
