@@ -13,7 +13,9 @@ Use the Vercel project serving `edith-plum.vercel.app` from `helloedithstudio/Si
 | `NEXT_PUBLIC_INVITE_ONLY` | `true` prepares a restricted pilot when joining opens |
 | `ONBOARDING_DRY_RUN` | `true` prevents the existing Discord sweep from removing people during rollout |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | HTTPS REST URL and writable token from [Upstash](https://upstash.com/docs/redis/features/restapi). Preserve existing member records. |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Dedicated sender and [Google app password](https://support.google.com/accounts/answer/185833). Enable two-step verification first. |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Register the deployment hostname in Cloudflare Turnstile. Use a separate preview widget. |
+| `WAITLIST_MAIL_ENABLED` | Start with `false`. After Kevin approves the copy, enable in preview for a controlled mailbox test. Enable production separately after acceptance. |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Dedicated Community sender and [Google app password](https://support.google.com/accounts/answer/185833). Enable two-step verification first. |
 | `WAITLIST_SECRET` | New, private random key. Generate once with the command below and store a secure backup. |
 | `CRON_SECRET` | Same secret as the existing GitHub Actions secret, at least 24 characters. Coordinate any replacement across all schedules. |
 
@@ -21,7 +23,7 @@ Use the Vercel project serving `edith-plum.vercel.app` from `helloedithstudio/Si
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-In the Community repository under Settings → Secrets and variables → Actions, set `WAITLIST_RETRY_URL` to `https://edith-plum.vercel.app/api/waitlist/retry`. Leave `SWEEP_URL` unchanged. The retry worker handles approved queued mail only. Monitor the waitlist job separately from the Discord sweep. Neither a successful workflow nor SMTP acceptance proves inbox delivery.
+In the Community repository under Settings → Secrets and variables → Actions, set `WAITLIST_RETRY_URL` to `https://edith-plum.vercel.app/api/waitlist/retry`. Leave `SWEEP_URL` unchanged. Use the [operator guide](waitlist.md) for the 15-minute QStash schedule. The retry worker handles approved queued mail only. Monitor the waitlist job separately from the Discord sweep. Neither a successful workflow nor SMTP acceptance proves inbox delivery.
 
 ## 2. Release in order
 
