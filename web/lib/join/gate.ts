@@ -1,15 +1,21 @@
-// While the join flow is not live, the waitlist is the only way in. Pure so scripts/gate-test.ts can check both states.
-// Left open on purpose: /api/join/sweep, release and invite-profiles (CRON_SECRET-protected, called by cron and the maintainer).
-
-const PERSON_API = /^\/api\/join\/(start|callback|submit|github\/callback)\/?$/;
+// Keep the public release separate from the invitation-only onboarding pilot.
+const launchRoutes = new Set([
+  "/waitlist", "/api/waitlist", "/api/waitlist/status", "/api/waitlist/retry",
+  "/api/join/sweep", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/twitter-image",
+  "/opengraph-image.jpg", "/twitter-image.jpg", "/favicon.ico", "/_next/image",
+  "/images/edith-logo.png", "/images/marble-word.webp",
+]);
 
 export type Gate = { action: "next" } | { action: "redirect"; to: string } | { action: "notfound" };
 
-export function joinGate(pathname: string, live: boolean): Gate {
-  if (live) return { action: "next" };
-  if (/^\/join\/?$/.test(pathname)) return { action: "redirect", to: "/waitlist" };
-  if (PERSON_API.test(pathname)) return { action: "notfound" };
-  return { action: "next" };
+export function joinGate(pathname: string, live: boolean, inviteOnly = false): Gate {
+  if (live && !inviteOnly) return { action: "next" };
+  const path = pathname.replace(/\/$/, "");
+  if (launchRoutes.has(path) || path.startsWith("/fonts/") || /^\/images\/dato\/favicon-\d+\.png$/.test(path))
+    return { action: "next" };
+  if (live && (path === "/join" || path.startsWith("/api/join/"))) return { action: "next" };
+  if (path === "/api" || path.startsWith("/api/")) return { action: "notfound" };
+  return { action: "redirect", to: "/waitlist" };
 }
 
 // A Discord join date cannot tell us whether someone was invited. Never

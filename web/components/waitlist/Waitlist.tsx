@@ -138,9 +138,16 @@ export default function Waitlist() {
           {state.kind === "error" ? <p className="wl-err">{state.message}</p> : null}
         </div>
 
-        {!action && !open && !done && <p id="waitlist-privacy" className="wl-privacy">
-          One email to confirm, one when your spot opens. Leave from either email before joining. <a href="/docs#privacy">Privacy</a>
-        </p>}
+        {!action && !open && !done && <div id="waitlist-privacy" className="wl-privacy">
+          One email to confirm, one when your spot opens. Leave from either email before joining.
+          <details>
+            <summary>Privacy</summary>
+            We store your encrypted email, signup time, source and delivery status in Upstash Redis.
+            Cloudflare Turnstile checks for bots. A hashed IP counter lasts ten minutes.
+            Gmail delivers both messages. We delete unconfirmed entries seven days after the link expires.
+            Once you join, only a coded ID, status and dates remain on the waitlist.
+          </details>
+        </div>}
       </div>
     </main>
   );
