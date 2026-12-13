@@ -46,14 +46,26 @@ Set both public join flags to true and rebuild. Rehearse the manual send in an i
 
 The invitation opens a two-day browser session. Join Discord first, then sign in with Discord and GitHub in the original browser. The form collects interests, profile details, rules acceptance and a separate listing choice. The Discord deadline runs from server entry. Check the role and private record after submit. Existing Catalysts editing profiles should keep their role.
 
-## 4. Build the next community experiences
+## 4. Review the Catalyst experience
+
+![Welcome](onboarding-welcome.jpg)
+
+| Choose a first conversation | Review listing and rules | Copy a personal introduction |
+| --- | --- | --- |
+| ![Goal](onboarding-goal.jpg) | ![Review](onboarding-review.jpg) | ![Introduction](onboarding-intro.jpg) |
+
+These previews use a synthetic profile and simulated submission. Test a real provider round trip before releasing. Refreshing the same tab during a valid session restores the current step and fields. Both checkboxes reset. The optional goal stays in the tab and the introduction is only copied on request. The existing private Discord submission still runs after confirmation.
+
+While signup is closed, both new member onboarding and existing profile editing are paused. Closed and invitation-only deployments force the Discord sweep into dry run.
+
+## 5. Build the next community experiences
 
 These are planned features beyond the current pipeline.
 
 | Stage | Experience and completion check |
 | --- | --- |
-| Welcome | Explain what a Catalyst can do and show sign-in progress. Make returning from Discord clear on mobile. |
-| Profile | Split the form into short steps, add goals and mentoring preferences, and preview exactly what will appear publicly. Keep consent explicit after resume. |
+| Welcome | Rehearse the mobile return from Discord and GitHub with pilot members. |
+| Profile | Gather feedback on the new profile steps, suggested conversation and optional listing. Add mentoring preferences only when matching is available. Keep consent explicit after resume. |
 | First session | Recommend a relevant channel and one action such as introducing a project, reviewing a build or asking for help. Link to a personal dashboard. |
 | Collaboration | Offer project matching, mentoring and feedback. Keep contribution history private by default and give members a correction path. |
 | Progression | Recognise reviews, documentation, mentoring and shipped work. Restrict promotions to the owner or authorised bot. Log reasons, prevent self-promotion and provide an appeal path before enabling automatic upgrades. |
