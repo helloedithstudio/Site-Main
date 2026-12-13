@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { configuredPipeline, handleWaitlist, waitlistRun } from "@/lib/waitlist";
+import { clientIp, verifyChallenge } from "@/lib/turnstile";
 import { sendLetter } from "@/lib/waitlistMail";
 import { SESSION, SESSION_SECONDS } from "@/lib/waitlistPipeline";
 import { INVITE_ONLY, JOIN_LIVE } from "@/lib/join/constants";
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest) {
       const part = await reader.read();
       if (part.done) break;
       raw += decoder.decode(part.value, { stream: true });
-      if (raw.length > 2048) {
+      if (raw.length > 4096) {
         await reader.cancel();
         return error(413, "Please send only your email address.");
       }
@@ -41,12 +42,18 @@ export async function POST(req: NextRequest) {
   if (JOIN_LIVE && !INVITE_ONLY) return error(409, "Registration is open. Visit the join page.");
   if (process.env.NODE_ENV === "production" && (!process.env.GMAIL_USER?.trim() || !process.env.GMAIL_APP_PASSWORD?.trim()))
     return error(503, "Confirmation emails are temporarily unavailable. Please try again later.");
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  const ip = clientIp(req.headers, !!process.env.VERCEL);
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+  const sitekey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
+  const required = process.env.NODE_ENV === "production" || !!sitekey || !!secret;
+  if (required && (!sitekey || !secret))
+    return error(503, "The signup security check is temporarily unavailable.");
+  const challenge = secret ? (token: unknown) => verifyChallenge(token, ip, req.nextUrl.hostname, secret) : undefined;
   const result = await handleWaitlist({ body, ip }, waitlistRun(), new Date(), id => {
     after(async () => {
       try { await service.dispatch(id, sendLetter); }
       catch { console.error("Waitlist worker unavailable"); }
     });
-  });
+  }, process.env.WAITLIST_SECRET, challenge);
   return NextResponse.json(result.body, { status: result.status, headers: { "Cache-Control": "no-store" } });
 }

@@ -99,3 +99,5 @@
 .wl-actions { display: grid; justify-items: center; gap: 22px; font: 16px/1.5 "Host Grotesk", sans-serif; }
 .wl-actions a, .wl-privacy a { text-decoration: underline; text-underline-offset: 4px; }
 .wl-actions .wl-btn { border: 1px solid currentColor; }
+
+.wl-check { margin: 16px auto 0; max-width: 350px; min-height: 65px; }

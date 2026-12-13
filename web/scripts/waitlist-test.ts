@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { handleWaitlist, waitlistRun, RATE_MAX, type Run } from "../lib/waitlist";
+import { clientIp, verifyChallenge } from "../lib/turnstile";
 import { sendLetter } from "../lib/waitlistMail";
 import { pipeline, type Letter } from "../lib/waitlistPipeline";
 
@@ -190,5 +191,20 @@ const NOW = new Date("2026-12-03T10:00:00Z");
     assert.equal(r.hash.size, 0);
   });
 
+  await t("signup requires the right Turnstile action and hostname before storing anything", async () => {
+    const headers = new Headers({ "x-real-ip": "a", "x-forwarded-for": "b, c" });
+    assert.equal(clientIp(headers, true), "a");
+    assert.equal(clientIp(headers, false), "b");
+    const fake = async () => Response.json({ success: true, hostname: "test.local", action: "waitlist" });
+    assert.ok(await verifyChallenge("token", "unknown", "test.local", "secret", fake));
+    assert.equal(await verifyChallenge("token", "unknown", "other.test", "secret", fake), false);
+    assert.equal(await verifyChallenge("token", "unknown", "test.local", "secret",
+      async () => Response.json({ success: true, hostname: "test.local", action: "other" })), false);
+    const r = fakeRedis();
+    const input = { body: { email: "person@example.org" }, ip: "example" };
+    assert.equal((await handleWaitlist(input, r.run, NOW, undefined, secret, async () => false)).status, 400);
+    assert.equal((await handleWaitlist(input, r.run, NOW, undefined, secret, async () => { throw Error(); })).status, 503);
+    assert.equal(r.hash.size, 0);
+  });
   console.log(`${passed} passed`);
 })();

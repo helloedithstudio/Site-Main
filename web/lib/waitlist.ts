@@ -35,6 +35,7 @@ export async function handleWaitlist(
   now = new Date(),
   notify?: (id: string) => void,
   secret = process.env.WAITLIST_SECRET ?? "",
+  challenge?: (token: unknown) => Promise<boolean>,
 ): Promise<WaitlistResult> {
   const b = (input.body && typeof input.body === "object" ? input.body : {}) as Record<string, unknown>;
 
@@ -52,6 +53,12 @@ export async function handleWaitlist(
     const key = "wlrl:" + createHash("sha256").update(input.ip).digest("hex").slice(0, 24);
     const hits = Number(await run("EVAL", "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; return n", 1, key, RATE_WINDOW_SECONDS));
     if (hits > RATE_MAX) return fail(429, "Too many tries. Please wait a few minutes.");
+
+    if (challenge) {
+      try {
+        if (!await challenge(b.challenge)) return fail(400, "Please complete the security check again.");
+      } catch { return fail(503, "The security check is unavailable. Please try again shortly."); }
+    }
 
     const id = await pipeline(run, secret, brand.siteUrl, () => now.getTime()).register(email, source);
     if (id) {

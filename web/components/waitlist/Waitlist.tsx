@@ -3,6 +3,7 @@
 // /waitlist: a page of its own (SiteShell drops the preloader, header and menu here; no footer).
 
 import { useState, useSyncExternalStore, type FormEvent } from "react";
+import Challenge from "./Challenge";
 import Image from "next/image";
 import { LOGO } from "@/lib/logo";
 
@@ -21,10 +22,13 @@ function subscribe(change: () => void) {
 
 type State = { kind: "idle" | "submitting" } | { kind: "added"; message: string; removed?: boolean } | { kind: "error"; message: string };
 
+const sitekey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
 const LOGO_W = 150;
 
 export default function Waitlist() {
   const [state, setState] = useState<State>({ kind: "idle" });
+  const [challenge, setChallenge] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
 
@@ -36,13 +40,13 @@ export default function Waitlist() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || (!action && sitekey && !challenge)) return;
     setState({ kind: "submitting" });
     try {
       const res = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(action ? { action, token: match?.[2] } : { email, website, source: window.location.pathname }),
+        body: JSON.stringify(action ? { action, token: match?.[2] } : { email, website, challenge, source: window.location.pathname }),
       });
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string };
       if (res.ok && j.ok) {
@@ -53,6 +57,11 @@ export default function Waitlist() {
       } else setState({ kind: "error", message: j.message ?? "Please try again." });
     } catch {
       setState({ kind: "error", message: "We could not reach the server. Please try again." });
+    } finally {
+      if (!action && sitekey) {
+        setChallenge("");
+        setAttempt(n => n + 1);
+      }
     }
   }
 
@@ -111,10 +120,11 @@ export default function Waitlist() {
                   aria-invalid={state.kind === "error"}
                   aria-describedby="waitlist-status waitlist-privacy"
                 />
-                <button type="submit" className="wl-btn" disabled={busy} aria-label="Join the waitlist">
+                <button type="submit" className="wl-btn" disabled={busy || (!!sitekey && !challenge)} aria-label="Join the waitlist">
                   {busy ? "Joining" : "Join"} <span className="wl-arrow" aria-hidden="true">→</span>
                 </button>
               </div>
+              {sitekey && <Challenge key={attempt} sitekey={sitekey} onToken={setChallenge} />}
               {/* A trap for bots: people never see or fill this. */}
               <div className="wl-trap" aria-hidden="true">
                 <label htmlFor="waitlist-website">Website</label>
