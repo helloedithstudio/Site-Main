@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { handleWaitlist, waitlistRun, RATE_MAX, type Run } from "../lib/waitlist";
-import { checkLaunch, environmentId, retryReport } from "../lib/waitlistOps";
+import { retryKey, checkLaunch, environmentId, retryReport } from "../lib/waitlistOps";
 import { clientIp, verifyChallenge } from "../lib/turnstile";
 import { sendLetter } from "../lib/waitlistMail";
 import { pipeline, type Letter } from "../lib/waitlistPipeline";
@@ -218,6 +218,10 @@ const NOW = new Date("2026-12-03T10:00:00Z");
     assert.equal(retryReport(["failed"], 0).ok, false);
     assert.equal(retryReport(["expired"], 0).ok, false);
     assert.equal(retryReport([], 1).ok, false);
+  });
+  await t("the scheduler receives a separate credential scoped to retries", async () => {
+    assert.notEqual(retryKey(secret), secret);
+    assert.notEqual(retryKey(secret), retryKey(secret + "2"));
   });
   await t("launch checks deployed gates, mail, database and sender before selecting recipients", async () => {
     const env = { NODE_ENV: "test", NEXT_PUBLIC_SITE_URL: "https://test.local", GMAIL_USER: "test@example.org", GMAIL_APP_PASSWORD: "fixture",

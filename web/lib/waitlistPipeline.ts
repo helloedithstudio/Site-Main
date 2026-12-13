@@ -197,6 +197,14 @@ export function pipeline(run: Run, secret: string, origin: string, clock = Date.
       return #ids`, 3, cleanup, due, failed, clock());
   }
 
+  async function preview(count: number) {
+    const ids = await run("ZRANGEBYSCORE", ready, 0, clock(), "LIMIT", 0, count) as string[];
+    return Promise.all(ids.map(async id => {
+      const row = await read(id);
+      return { id: id.slice(0, 12), verifiedAt: row?.verifiedAt ? new Date(row.verifiedAt).toISOString() : null };
+    }));
+  }
+
   async function batch(launch: boolean, count: number, deliver: Deliver, live = true) {
     const ids = await run("ZRANGEBYSCORE", launch ? ready : due, 0, clock(), "LIMIT", 0, count) as string[];
     return Promise.all(ids.map(async id => {
@@ -212,5 +220,5 @@ export function pipeline(run: Run, secret: string, origin: string, clock = Date.
     return { verified: Number(verified), queued: Number(queued), failed: Number(errors), available: Math.max(0, MAIL_LIMIT - Number(used)) };
   }
 
-  return { counts, prune, register, redeem, sessionFor, bind, invite, dispatch, batch, idFor };
+  return { preview, counts, prune, register, redeem, sessionFor, bind, invite, dispatch, batch, idFor };
 }

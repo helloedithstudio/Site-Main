@@ -1,5 +1,9 @@
 import { createHmac } from "node:crypto";
 
+export function retryKey(secret: string) {
+  return createHmac("sha256", secret).update("waitlist-retry-v1").digest("hex");
+}
+
 export function mailReady(env = process.env) {
   return env.WAITLIST_MAIL_ENABLED === "true" && !!env.GMAIL_USER?.trim() && !!env.GMAIL_APP_PASSWORD?.trim();
 }
