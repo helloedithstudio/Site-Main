@@ -3,7 +3,7 @@
 // no dashes. The legal text is a DRAFT written for edith and has not been reviewed by a lawyer.
 
 import { brand } from "./brand";
-import { JOIN_HOURS, JOIN_LIVE, MIN_DISCORD_DAYS, MIN_GITHUB_DAYS } from "./join/constants";
+import { JOIN_HOURS, JOIN_LIVE, INVITE_ONLY, MIN_DISCORD_DAYS, MIN_GITHUB_DAYS } from "./join/constants";
 
 /** The account age rule, stated in words, only when one is set. */
 const ageParts = [
@@ -76,13 +76,13 @@ export const faq = {
       ? [
           {
             q: "What happens when I join?",
-            a: `You get a message on Discord with a link to a short Catalyst form. You sign in with Discord and with GitHub, so we know both accounts are really yours, then fill it in. Complete it within ${JOIN_HOURS} hours of joining to stay in the community. If it is not completed in time, you are removed from the server automatically and can join again. Each person has one entry. The form is private; being shown on the Legion page is a separate, optional tick.`,
+            a: INVITE_ONLY ? "Open your email invitation, join Discord and return to the same browser. Connect Discord and GitHub and complete your profile. Public listing is optional." : `You get a message on Discord with a link to a short Catalyst form. You sign in with Discord and with GitHub, so we know both accounts are really yours, then fill it in. Complete it within ${JOIN_HOURS} hours of joining to stay in the community. If it is not completed in time, you are removed from the server automatically and can join again. Each person has one entry. The form is private; being shown on the Legion page is a separate, optional tick.`,
           },
         ]
       : []),
     {
       q: "What is a Catalyst?",
-      a: "Everyone who joins the server. Catalysts have full access to every public channel: chat, ask, pitch, build and show off.",
+      a: "A member who has finished onboarding. Catalysts have full access to every public channel: chat, ask, pitch, build and show off.",
     },
     {
       q: "How do I become a Maintainer?",
@@ -178,7 +178,7 @@ export const rules: LegalDoc = {
           {
             title: "Finish your Catalyst form",
             body: [
-              `When you join, you get a short Catalyst form by direct message, or a ping in the welcome channel if your messages are closed. Complete it within ${JOIN_HOURS} hours of joining to stay in the community. If it is not completed in time, you are removed from the server automatically. You can join again with the link on the site.`,
+              INVITE_ONLY ? "Open the invitation within seven days. Complete your form in that browser within two days of opening the invitation." : `When you join, you get a short Catalyst form by direct message, or a ping in the welcome channel if your messages are closed. Complete it within ${JOIN_HOURS} hours of joining to stay in the community. If it is not completed in time, you are removed from the server automatically. You can join again with the link on the site.`,
               "The form is private: your answers go to the mediators (Core). Being shown on the public Legion page is a separate, optional tick.",
             ],
           },
@@ -280,7 +280,7 @@ export const terms: LegalDoc = {
       title: "Leaving and removal",
       body: [
         "You can leave at any time. We can warn, mute, remove or ban you if you break the Community rules or these terms.",
-        ...(JOIN_LIVE ? [`If you do not complete the Catalyst form within ${JOIN_HOURS} hours of joining, you are removed from the server automatically. You can join again.`] : []),
+        ...(JOIN_LIVE && !INVITE_ONLY ? [`If you do not complete the Catalyst form within ${JOIN_HOURS} hours of joining, you are removed from the server automatically. You can join again.`] : []),
       ],
     },
     {
@@ -327,7 +327,7 @@ export const privacy: LegalDoc = {
           {
             title: "The Catalyst form",
             body: [
-              `When you join the Discord you are asked to complete a short form on this site within ${JOIN_HOURS} hours. You sign in with Discord, which gives us only your Discord user ID, username and display name, and we check that you are in the server. You then sign in with GitHub, to confirm the GitHub account is yours. We read only its public profile (its ID, username, display name and the date it was created), never your email, your code or anything private, and we cancel the GitHub sign-in straight afterwards. The form then asks for the name to call you, the areas you build in, an optional website, an optional one line about what you are building, and whether you agree to be shown on the public Legion page.`,
+              `To become a Catalyst you complete a short form on this site. You sign in with Discord, which gives us only your Discord user ID, username and display name, and we check that you are in the server. You then sign in with GitHub, to confirm the GitHub account is yours. We read only its public profile (its ID, username, display name and the date it was created), never your email, your code or anything private, and we cancel the GitHub sign-in straight afterwards. The form then asks for the name to call you, the areas you build in, an optional website, an optional one line about what you are building, and whether you agree to be shown on the public Legion page.`,
               "We use it to welcome you as a Catalyst, to confirm you are a real person with one entry, to let the mediators (Core) know who is in the community, and, only if you tick the box, to show you on the Legion page. Your answers are posted in a private Discord channel that only the mediators can see. If you tick the box for the Legion page, what you typed for it (your name, GitHub username, areas, website, X handle and one line) is also stored on this website so it can be shown. To make sure each person has one entry, the website keeps a one-way code of your Discord ID and of your GitHub ID in a small database (not the IDs themselves), so one GitHub account cannot be used twice. It also keeps one small record that links your Discord ID to your GitHub username, with the name you gave, the date you became a Catalyst and whether you chose to be listed, so the community's bot (Friday) can look at your public GitHub work and the mediators can consider you for promotion to Maintainer. For the same reason the website may keep a short note of good work you did (a credit note, written by a mediator) and a record of where you stand (suggested, not yet, or promoted). Someone who is already a Catalyst can use the same form to set up or change their Legion profile.",
               `Discord, GitHub, our hosting provider and our database provider (Upstash) carry the sign-ins, the messages and the one-way codes. If you do not complete the form within ${JOIN_HOURS} hours, you are removed from the server automatically and can join again. To see, correct or delete your answers, your one-way codes, your member record, your credit notes or your promotion record, or to be taken off the Legion page, write to ${brand.email} or message a Core member. You can also take yourself off the Legion page by signing in again and unticking the box.`,
             ],

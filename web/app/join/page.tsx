@@ -8,7 +8,7 @@ import "@/styles/join.css";
 // A working page for new members, not for search: it stays out of the index and out of the sitemap.
 export const metadata: Metadata = {
   title: "Join edith",
-  description: "Finish joining edith: a two minute form, due within 24 hours of joining the Discord.",
+  description: "Connect Discord and GitHub, choose your interests and review your profile.",
   robots: { index: false, follow: false },
 };
 

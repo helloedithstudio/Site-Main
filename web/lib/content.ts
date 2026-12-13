@@ -210,7 +210,7 @@ export const home = {
     texts: {
       title: "Everyone starts as a Catalyst",
       subtitle: "Do good work and you can open a PR to become a Maintainer.",
-      text: `<p>Complete onboarding to become a Catalyst and take part in public channels. Chat, ask, pitch, build and show off.${JOIN_LIVE ? ` On joining you get a short form to complete within ${JOIN_HOURS} hours.` : ""}</p>
+      text: `<p>Complete onboarding to become a Catalyst and take part in public channels. Chat, ask, pitch, build and show off.${JOIN_LIVE && !INVITE_ONLY ? ` On joining you get a short form to complete within ${JOIN_HOURS} hours.` : ""}</p>
 <p>Maintainers are the permanent members who keep edith running. It is earned, not bought: 30+ days as a Catalyst and steady work, such as pull requests merged into edith's repositories, helping people and shipping something. You do not apply: Friday suggests the people who are ready and the founder approves each promotion. Maintainers vote on RFCs, lead teams, and can take client work or launch a venture under the edith name.</p>
 `,
       links: [discord()],

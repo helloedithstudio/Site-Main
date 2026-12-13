@@ -126,6 +126,7 @@ export async function handleSubmit(cfg: JoinConfig, body: unknown, deps: Deps = 
     // role only sets up their Legion profile. Their role is not touched, there is no deadline, and the age rules were skipped.
     const profile = member.roles.includes(cfg.roleCatalyst);
 
+    if (tok.pm && !profile) return { status: 403, body: { ok: false, state: "expired", message: "Please sign in again to check your membership." } };
     if (deps.profileOnly && !profile) return { status: 403, body: { ok: false, message: "Open your invitation to continue." } };
     if (deps.bind && (!tok.gh || !await deps.bind(tok.u, tok.gh.i, false)))
       return { status: 409, body: { ok: false, message: "This invitation belongs to a different signup or has expired." } };

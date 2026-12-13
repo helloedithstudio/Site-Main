@@ -654,6 +654,13 @@ const R = { catalyst: "r-cat", pending: "r-pend", reminded: "r-rem", exempt: "r-
     await taken.claim("someone-else", "503");
     assert.match((await handleGithubCallback(cfg, { code: "gh-503", state: await linkOf("cat-1") }, { now: NOW.getTime(), store: taken })).redirect, /status=github-taken/);
   });
+  await t("profile edits cannot restore a role removed since sign-in", async () => {
+    seed();
+    const token = signToken(cfg.signingSecret, { p: "form", ...base, u: "a-new", pm: true, gh: GH, e: NOW.getTime() + HOUR });
+    const result = await handleSubmit(cfg, { token, fields: good }, { now: NOW.getTime(), store: newStore() });
+    assert.equal(result.status, 403);
+    assert.ok(!fake.members.get("a-new")!.roles.includes(R.catalyst));
+  });
   await t("profile mode: saving changes no role, leaves a profile note instead of a deadline, records the member and lists them", async () => {
     seed();
     wipeStore();

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { brand } from "@/lib/brand";
 import { legionInterests } from "@/lib/legion";
-import { JOIN_HOURS } from "@/lib/join/constants";
+import { INVITE_ONLY, JOIN_HOURS } from "@/lib/join/constants";
 import { validateForm } from "@/lib/join/form";
 
 type Status = "invitation" | "unavailable" | "not-member" | "done" | "expired" | "cancelled" | "error" | "account-young" | "github-young" | "github-type" | "github-taken" | "discord-linked";
@@ -15,7 +15,7 @@ const dateOf = (ms?: number) => (ms ? new Date(ms).toLocaleDateString("en-GB", {
 /** The "too new" pages say exactly when the account becomes old enough, and what happens to the 24 hours meanwhile. */
 const tooNew = (what: string) => (n: Note) =>
   `To keep the community free of fake accounts, a ${what} account must be at least ${n.days ?? "a few"} days old. ${n.until ? `Yours will be old enough on ${dateOf(n.until)}. ` : ""}` +
-  `If the ${JOIN_HOURS} hours run out before then, you are removed from the server automatically, and you are welcome to join again once the account is old enough. If you are a real person who needs an exception, ask a Core member in the Discord.`;
+  "Try again when the account is eligible, or ask a Maintainer in Discord for help.";
 
 const MESSAGES: Record<Status, { title: string; text: string | ((n: Note) => string); action: "discord" | "start" | "none" }> = {
   invitation: { title: "You’ll need your invitation", text: "Open the invitation in your email in this browser, then continue with Discord.", action: "none" },
@@ -221,7 +221,7 @@ export default function Join({ member }: { member: Member | null }) {
                   <span>{[form.portfolio, form.x].filter(Boolean).join(" · ")}</span>
                 </div>
                 <label><input type="checkbox" checked={form.listPublicly} onChange={e => setForm({ ...form, listPublicly: e.target.checked })} />
-                  <span>Show my profile and GitHub picture on the public <a href="/legion" target="_blank" rel="noopener noreferrer">Legion page</a> (optional).</span></label>
+                  <span>Show my profile details and GitHub picture on the public <a href="/legion" target="_blank" rel="noopener noreferrer">Legion page</a> (optional).{profile ? " Leave this off to remove a previous Catalyst listing." : ""}</span></label>
                 <label><input type="checkbox" id="join-rulesAck" checked={form.rulesAck} onChange={e => setForm({ ...form, rulesAck: e.target.checked })} />
                   <span>I’ve read the <a href="/docs#rules" target="_blank" rel="noopener noreferrer">community rules</a>.</span></label>
                 <small>Your profile details go to a private Discord channel for review. We keep your account pairing and membership details. <a href="/docs#privacy" target="_blank" rel="noopener noreferrer">Privacy</a></small>
@@ -248,7 +248,7 @@ export default function Join({ member }: { member: Member | null }) {
           </>}
         </div>
       </section>
-      <footer>{editing && !profile ? "Finish within " + JOIN_HOURS + " hours of joining Discord." : "edith community"}</footer>
+      <footer>{editing && !profile ? (INVITE_ONLY ? "This invitation session lasts 48 hours from opening." : "Finish within " + JOIN_HOURS + " hours of joining Discord.") : "edith community"}</footer>
     </main>
   );
 }
