@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { browserJoin } from "@/lib/join/browser";
 import { matchesFormSession } from "@/lib/join/token";
+import { withLock } from "@/lib/join/lock";
+import { upstash } from "@/lib/join/store";
 import { handleSubmit } from "@/lib/join/flow";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +30,17 @@ export async function POST(req: NextRequest) {
   const token = req.cookies.get("edith_form")?.value;
   if (!matchesFormSession(c.cfg.signingSecret, token, payload?.session))
     return NextResponse.json({ ok: false, state: "expired" }, { status: 401 });
-  const r = await handleSubmit(c.cfg, { fields: payload?.fields, token }, c);
+  const run = upstash(c.cfg);
+  const receipt = "join:submitted:" + payload?.session;
+  const result = await withLock(run, receipt, 120, async () => {
+    if (await run("GET", receipt)) return null;
+    const submitted = await handleSubmit(c.cfg, { fields: payload?.fields, token }, c);
+    if (submitted.body.ok) await run("SET", receipt, "1", "EX", 7200);
+    return submitted;
+  });
+  if (!result.ran || !result.value)
+    return NextResponse.json({ ok: false, message: "This form is already being saved or has been submitted." }, { status: 409 });
+  const r = result.value;
   const response = NextResponse.json(r.body, { status: r.status, headers: { "Cache-Control": "no-store" } });
   if (r.body.ok) {
     response.cookies.delete("edith_form");

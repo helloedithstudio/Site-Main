@@ -160,24 +160,22 @@ export async function handleSubmit(cfg: JoinConfig, body: unknown, deps: Deps = 
         },
       ],
     });
-    if (!profile) {
-      await d.addRole(tok.u, cfg.roleCatalyst, "Catalyst form completed");
-      await d.removeRole(tok.u, cfg.rolePending, "Catalyst form completed");
-      if (cfg.roleReminded) await d.removeRole(tok.u, cfg.roleReminded, "Catalyst form completed");
-    }
-    // Best effort from here: a database hiccup never fails the form itself, since the record in Discord (and the role, for a
-    // new member) already went through.
-    // The member record is what lets Friday look at their GitHub work for a promotion nomination later.
-    await writeMember(cfg, tok.u, { github: v.github, name: v.name, since: profile ? member.joinedAt : new Date(now).toISOString(), listed: v.listPublicly }).catch(() => {});
+    if (!profile) await d.addRole(tok.u, cfg.roleCatalyst, "Catalyst form completed");
+    // A retry may find the Catalyst role already granted. Finish any pending
+    // cleanup and persist the member before consuming the invitation.
+    if (member.roles.includes(cfg.rolePending)) await d.removeRole(tok.u, cfg.rolePending, "Catalyst form completed");
+    if (cfg.roleReminded && member.roles.includes(cfg.roleReminded))
+      await d.removeRole(tok.u, cfg.roleReminded, "Catalyst form completed");
+    await writeMember(cfg, tok.u, { github: v.github, name: v.name, since: profile ? member.joinedAt : new Date(now).toISOString(), listed: v.listPublicly });
     const prior = await readDirectoryEntry(cfg, v.github);
     if (v.listPublicly) {
       // Keep what the form does not set (a Maintainer role after a promotion, a booking link, the original join date).
       const keep = { ...(prior?.role ? { role: prior.role } : {}), ...(prior?.booking ? { booking: prior.booking } : {}), ...(prior?.discord ? { discord: prior.discord } : {}) };
       const joined = prior?.joined ?? (profile ? member.joinedAt : new Date(now).toISOString()).slice(0, 10);
-      await writeDirectoryEntry(cfg, { ...keep, github: v.github, name: v.name, interests: v.interests, portfolio: v.portfolio, x: v.x, note: v.about, joined }).catch(() => {});
+      await writeDirectoryEntry(cfg, { ...keep, github: v.github, name: v.name, interests: v.interests, portfolio: v.portfolio, x: v.x, note: v.about, joined });
     } else if (profile && prior) {
       // An existing Catalyst who unticks "show me" is taken off the page now. (Someone with a Maintainer role keeps their entry.)
-      if (!prior.role || prior.role === "Catalyst") await removeDirectoryEntry(cfg, v.github).catch(() => {});
+      if (!prior.role || prior.role === "Catalyst") await removeDirectoryEntry(cfg, v.github);
     }
     if (deps.bind && tok.gh && !await deps.bind(tok.u, tok.gh.i, true))
       return { status: 409, body: { ok: false, message: "Your profile was saved. Contact a Maintainer to reconcile your invitation." } };

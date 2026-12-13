@@ -704,6 +704,22 @@ const R = { catalyst: "r-cat", pending: "r-pend", reminded: "r-rem", exempt: "r-
     assert.equal(fake.redis.get("member:cat-2"), undefined, "nothing was recorded for the duplicate");
     wipeStore();
   });
+  await t("submit: a failed member write leaves the invitation recoverable", async () => {
+    seed();
+    wipeStore();
+    const input = { token: formToken("a-new"), fields: good };
+    let activated = false;
+    const deps = { now: NOW.getTime(), store: newStore(), bind: async (_dc: string, _gh: string, done: boolean) => {
+      activated = done;
+      return true;
+    } };
+    const failed = await handleSubmit({ ...cfg, storeToken: "wrong-test-token" }, input, deps);
+    assert.equal(failed.status, 502);
+    assert.equal(activated, false);
+    assert.equal((await handleSubmit(cfg, input, deps)).status, 200);
+    assert.equal(activated, true);
+    wipeStore();
+  });
   await t("submit: an invitation must match before access and completes only after activation", async () => {
     seed();
     wipeStore();
