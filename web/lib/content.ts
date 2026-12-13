@@ -2,7 +2,7 @@
 // sanitising. Keep the style of the brief: plain words, British spelling, no dashes, no hype.
 
 import { brand } from "./brand";
-import { JOIN_HOURS, JOIN_LIVE } from "./join/constants";
+import { JOIN_HOURS, JOIN_LIVE, INVITE_ONLY } from "./join/constants";
 
 export type InternalLink = { id: string; type: string; title: string; slug?: string };
 export type LinkItem = { id?: string; label: string; internal?: InternalLink | null; external?: string };
@@ -27,7 +27,7 @@ const ch = (name: string) => `<span class="edith-ch">${name}</span>`;
 const discord = (label: string = brand.cta): LinkItem => ({
   id: `discord-${label}`,
   label,
-  internal: { id: "join", type: "page", title: label, slug: JOIN_LIVE ? "join" : "waitlist" },
+  internal: { id: "join", type: "page", title: label, slug: JOIN_LIVE && !INVITE_ONLY ? "join" : "waitlist" },
   external: "",
 });
 const anchor = (slug: string, label: string): LinkItem => ({
@@ -64,7 +64,7 @@ export const footer: {
 } = {
   notes: [
     "edith is a community that runs itself, for developers and technologists to connect, collaborate, build and launch ideas across Web2, Web3, AI and emerging technology.",
-    "There is no token, treasury or on-chain governance, and this site uses no cookies or analytics. Open by default. Reputation is earned.",
+    "There is no token, treasury or on-chain governance, and this site uses no analytics. Open by default. Reputation is earned.",
   ],
   columns: [
     [
@@ -210,7 +210,7 @@ export const home = {
     texts: {
       title: "Everyone starts as a Catalyst",
       subtitle: "Do good work and you can open a PR to become a Maintainer.",
-      text: `<p>Everyone who joins the server is a Catalyst, with full access to every public channel. Chat, ask, pitch, build and show off.${JOIN_LIVE ? ` On joining you get a short form to complete within ${JOIN_HOURS} hours.` : ""}</p>
+      text: `<p>Complete onboarding to become a Catalyst and take part in public channels. Chat, ask, pitch, build and show off.${JOIN_LIVE ? ` On joining you get a short form to complete within ${JOIN_HOURS} hours.` : ""}</p>
 <p>Maintainers are the permanent members who keep edith running. It is earned, not bought: 30+ days as a Catalyst and steady work, such as pull requests merged into edith's repositories, helping people and shipping something. You do not apply: Friday suggests the people who are ready and the founder approves each promotion. Maintainers vote on RFCs, lead teams, and can take client work or launch a venture under the edith name.</p>
 `,
       links: [discord()],

@@ -39,6 +39,8 @@ export async function POST(req: NextRequest) {
     } catch { return error(503, "Please try your link again in a minute."); }
   }
   if (JOIN_LIVE && !INVITE_ONLY) return error(409, "Registration is open. Visit the join page.");
+  if (process.env.NODE_ENV === "production" && (!process.env.GMAIL_USER?.trim() || !process.env.GMAIL_APP_PASSWORD?.trim()))
+    return error(503, "Confirmation emails are temporarily unavailable. Please try again later.");
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
   const result = await handleWaitlist({ body, ip }, waitlistRun(), new Date(), id => {
     after(async () => {

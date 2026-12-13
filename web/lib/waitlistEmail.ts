@@ -11,7 +11,7 @@ const dateOf = (iso: string) => {
 };
 
 
-const FOOT = "edith · a club of builders that runs itself";
+const FOOT = "edith · a legion of builders that runs itself";
 
 export function waitlistEmail({ email, joinedAt, link, leave, invite }: { email: string; joinedAt: string; link: string; leave: string; invite: boolean }) {
   const when = dateOf(joinedAt);

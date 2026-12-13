@@ -58,6 +58,7 @@ export function pipeline(run: Run, secret: string, origin: string, clock = Date.
     cipher.setAuthTag(data.subarray(-16));
     return Buffer.concat([cipher.update(data.subarray(12, -16)), cipher.final()]).toString();
   }
+  const idFor = (email: string) => hash("address/" + email.trim().toLowerCase());
   const read = async (id: string): Promise<Entry | null> => {
     const raw = await run("GET", "wl:" + id);
     return raw ? JSON.parse(String(raw)) : null;
@@ -70,7 +71,7 @@ export function pipeline(run: Run, secret: string, origin: string, clock = Date.
     id + "." + hash([action, id, action === "leave" ? row.consentAt : row.version].join("/"));
 
   async function register(email: string, source: string) {
-    const id = hash("address/" + email);
+    const id = idFor(email);
     const row = await read(id);
     const now = clock();
     if (row && (row.stage !== "pending" || (row.expires > now && !row.failed) || now - row.consentAt < 600000)) return;
@@ -159,5 +160,5 @@ export function pipeline(run: Run, secret: string, origin: string, clock = Date.
       return dispatch(id, deliver);
     }));
   }
-  return { register, redeem, sessionFor, bind, invite, dispatch, batch };
+  return { register, redeem, sessionFor, bind, invite, dispatch, batch, idFor };
 }

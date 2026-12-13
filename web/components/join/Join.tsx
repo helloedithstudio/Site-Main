@@ -2,7 +2,7 @@
 
 // The Catalyst form (/join). New members are sent here from Discord, sign in with Discord (identify only), and fill in a
 // short form within 24 hours of joining. The signed form token arrives in the address fragment (#t=...), is read once and
-// removed from the address bar, and is only ever sent to our own /api/join/submit. Nothing is stored in this browser.
+// removed from the address bar, and is only ever sent to our own /api/join/submit. A per-tab draft excludes tokens and consent.
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { brand } from "@/lib/brand";
@@ -11,7 +11,7 @@ import { JOIN_HOURS } from "@/lib/join/constants";
 import Footer from "../Footer";
 
 type Claims = { u: string; n: string; d: string; j: string; e: number; gh?: { i: string; l: string; n: string; c: string }; pm?: boolean };
-type Status = "unavailable" | "not-member" | "done" | "expired" | "cancelled" | "error" | "account-young" | "github-young" | "github-type" | "github-taken" | "discord-linked";
+type Status = "invitation" | "unavailable" | "not-member" | "done" | "expired" | "cancelled" | "error" | "account-young" | "github-young" | "github-type" | "github-taken" | "discord-linked";
 
 const HOUR = 3_600_000;
 
@@ -46,6 +46,7 @@ const tooNew = (what: string) => (n: Note) =>
   `If the ${JOIN_HOURS} hours run out before then, you are removed from the server automatically, and you are welcome to join again once the account is old enough. If you are a real person who needs an exception, ask a Core member in the Discord.`;
 
 const MESSAGES: Record<Status, { title: string; text: string | ((n: Note) => string); action: "discord" | "start" | "none" }> = {
+  invitation: { title: "You’ll need your invitation", text: "Open the invitation in your email in this browser, then continue with Discord.", action: "none" },
   unavailable: { title: "The form is not switched on yet", text: "New members will get a message on Discord with a link here as soon as it is. Nothing is needed from you right now.", action: "discord" },
   "not-member": { title: "Join the Discord first", text: "We could not find you in the server. Join with the link below, then come back here to complete your form.", action: "discord" },
   done: { title: "You are already a Catalyst", text: "Your form is complete. Nothing more to do here.", action: "discord" },
@@ -83,7 +84,13 @@ export default function Join() {
       if (c && c.e > Date.now()) {
         setToken(t);
         setClaims(c);
-        setForm((f) => ({ ...f, name: c.d || c.gh?.n || c.n }));
+        try {
+          const saved = sessionStorage.getItem("edith-draft-" + c.u);
+          const draft = saved && JSON.parse(saved);
+          if (draft?.expires > Date.now() && draft.githubId === c.gh?.i) {
+            setForm(f => ({ ...f, ...draft.fields, rulesAck: false, listPublicly: false }));
+          } else setForm(f => ({ ...f, name: c.d || c.gh?.n || c.n }));
+        } catch { setForm(f => ({ ...f, name: c.d || c.gh?.n || c.n })); }
         setPhase("form");
         // The token is read once; take it out of the address bar and history.
         window.history.replaceState(null, "", "/join");
@@ -101,6 +108,16 @@ export default function Join() {
     return () => window.clearInterval(id);
   }, [phase]);
 
+  useEffect(() => {
+    if (!claims || phase !== "form") return;
+    const { name, interests, portfolio, x, about } = form;
+    try {
+      sessionStorage.setItem("edith-draft-" + claims.u, JSON.stringify({
+        fields: { name, interests, portfolio, x, about }, githubId: claims.gh?.i, expires: claims.e,
+      }));
+    } catch { /* Private browsing may disable storage. */ }
+  }, [claims, form, phase]);
+
   const deadline = useMemo(() => (claims ? Date.parse(claims.j) + JOIN_HOURS * HOUR : 0), [claims]);
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
   const toggle = (i: string) => set("interests", form.interests.includes(i) ? form.interests.filter((x) => x !== i) : [...form.interests, i]);
@@ -114,6 +131,7 @@ export default function Join() {
       const res = await fetch("/api/join/submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, fields: form }) });
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; errors?: Record<string, string>; message?: string; state?: string; profile?: boolean; listed?: boolean };
       if (res.ok && j.ok) {
+        try { sessionStorage.removeItem("edith-draft-" + claims?.u); } catch { /* Storage unavailable. */ }
         if (j.profile) {
           setSavedListed(!!j.listed);
           setPhase("saved");
@@ -178,7 +196,7 @@ export default function Join() {
 
         {phase === "start" ? (
           <div className="join-card">
-            <h2 className="type-h3">Sign in with Discord</h2>
+            <h2 className="type-h3">Connect your accounts</h2>
             <p className="type-body-md text-white">
               You sign in twice: with Discord, so we know which member you are, and with GitHub, to confirm the GitHub account is yours. We read only your
               public profile from each, never your email or your code. Then you fill in a short form. Your answers go privately to the edith mediators.
@@ -203,6 +221,7 @@ export default function Join() {
           <div className="join-card">
             <h2 className="type-h3">{info.title}</h2>
             <p className="type-body-md text-white">{typeof info.text === "function" ? info.text(note) : info.text}</p>
+            {phase === "invitation" && <a className="join-btn" href="/waitlist">Join the waitlist</a>}
             {info.action === "start" ? (
               <a className="join-btn" href="/api/join/start">
                 Start again

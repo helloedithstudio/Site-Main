@@ -694,6 +694,25 @@ const R = { catalyst: "r-cat", pending: "r-pend", reminded: "r-rem", exempt: "r-
     assert.equal(fake.redis.get("member:cat-2"), undefined, "nothing was recorded for the duplicate");
     wipeStore();
   });
+  await t("submit: an invitation must match before access and completes only after activation", async () => {
+    seed();
+    wipeStore();
+    const payload = { token: formToken("a-new"), fields: good };
+    const deps = { now: NOW.getTime(), store: newStore() };
+    assert.equal((await handleSubmit(cfg, payload, { ...deps, profileOnly: true })).status, 403);
+    assert.equal((await handleSubmit(cfg, payload, { ...deps, bind: async () => false })).status, 409);
+    const calls: boolean[] = [];
+    const result = await handleSubmit(cfg, payload, { ...deps, bind: async (discord, github, complete) => {
+      assert.equal(discord, "a-new");
+      assert.ok(github);
+      assert.equal(fake.members.get(discord)!.roles.includes(R.catalyst), complete);
+      calls.push(complete);
+      return true;
+    } });
+    assert.equal(result.status, 200);
+    assert.deepEqual(calls, [false, true]);
+    wipeStore();
+  });
   await t("submit: a new member's completed form also records the member, dated now, and is not profile mode", async () => {
     seed();
     wipeStore();

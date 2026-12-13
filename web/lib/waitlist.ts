@@ -11,7 +11,7 @@ export const MAX_EMAIL = 254;
 export const RATE_MAX = 5; // sign-ups per address per window
 export const RATE_WINDOW_SECONDS = 600;
 
-const EMAIL = /^[a-z0-9_+.%\-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
+const EMAIL = /^[a-z0-9_+.%'-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
 
 /** The store, from the same env names the join flow uses. Null when it is not configured. */
 export function waitlistRun(env: NodeJS.ProcessEnv = process.env): Run | null {

@@ -9,10 +9,12 @@ import { configuredPipeline } from "../waitlist";
 // and the final form must carry the same browser and invitation cookies.
 export async function browserJoin(start = false) {
   const config = joinConfig();
+  // A launch invitation cannot be completed with only one provider.
   if (!config.ok || !config.cfg.requireGithub) return null;
   const jar = await cookies();
   const session = jar.get(SESSION)?.value ?? "";
   const service = session ? configuredPipeline() : null;
+  if (session && !service) return null;
   if (session && !await service?.sessionFor(session)) {
     jar.delete(SESSION);
     return null;

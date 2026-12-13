@@ -9,6 +9,10 @@ async function main() {
   const [, , command, argument] = process.argv;
   console.log({ verified: await run("ZCARD", "wl:verified"), queued: await run("ZCARD", "wl:due"), failed: await run("ZCARD", "wl:failed") });
   if (!command) return;
+  if (command === "--lookup" && process.env.WAITLIST_LOOKUP) {
+    console.log(service.idFor(process.env.WAITLIST_LOOKUP));
+    return;
+  }
   const config = joinConfig();
   if (!config.ok || !config.cfg.requireGithub || process.env.NEXT_PUBLIC_JOIN_LIVE !== "true" ||
       !process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://") || !process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD)

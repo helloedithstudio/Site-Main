@@ -3,7 +3,6 @@
 
 import nodemailer from "nodemailer";
 import { waitlistEmail } from "./waitlistEmail";
-
 import type { Letter } from "./waitlistPipeline";
 
 export async function sendLetter(letter: Letter, env: NodeJS.ProcessEnv = process.env): Promise<void> {

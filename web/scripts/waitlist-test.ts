@@ -154,6 +154,27 @@ const NOW = new Date("2026-12-03T10:00:00Z");
     assert.equal(await p.sessionFor(first.session), undefined);
     assert.equal(await p.invite(id, true), false);
   });
+  await t("reissue invalidates an older invitation and its browser session", async () => {
+    let now = NOW.getTime();
+    const p = pipeline(fakeRedis().run, secret, "https://example.org", () => now);
+    const id = (await p.register("reissue@example.org", "/waitlist"))!;
+    let token = "";
+    const capture = async (l: Letter) => { token = l.link.split("=")[1]; };
+    await p.dispatch(id, capture);
+    await p.redeem("verify", token);
+    assert.ok(await p.invite(id));
+    await p.dispatch(id, capture);
+    now += 7 * 86400000;
+    assert.equal(await p.redeem("invite", token), undefined);
+    assert.ok(await p.invite(id, true));
+    await p.dispatch(id, capture);
+    const current = await p.redeem("invite", token);
+    assert.ok(current?.session);
+    assert.ok(await p.sessionFor(current.session));
+    assert.ok(await p.invite(id, true));
+    assert.equal(await p.sessionFor(current.session), undefined);
+  });
+
   await t("expired verification is replaceable and unsubscribe deletes the record", async () => {
     let now = NOW.getTime();
     const r = fakeRedis();
