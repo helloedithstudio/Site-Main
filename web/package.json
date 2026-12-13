@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:pipeline": "tsx scripts/waitlist-test.ts && tsx scripts/gate-test.ts && tsx scripts/join-test.ts",
     "test:showcase": "npx tsx scripts/showcase-test.ts"
   },
   "dependencies": {
@@ -29,6 +30,7 @@
     "@types/three": "0.180.0",
     "eslint": "^9",
     "eslint-config-next": "16.3.5",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   }
 }

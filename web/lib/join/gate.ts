@@ -11,3 +11,9 @@ export function joinGate(pathname: string, live: boolean): Gate {
   if (PERSON_API.test(pathname)) return { action: "notfound" };
   return { action: "next" };
 }
+
+// A Discord join date cannot tell us whether someone was invited. Never
+// enforce a deadline when the form is closed or requires an invitation.
+export function requireDrySweep(live: boolean, inviteOnly: boolean, requested: boolean) {
+  return !live || inviteOnly || requested;
+}

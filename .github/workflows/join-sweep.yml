@@ -46,3 +46,15 @@ jobs:
           # The site answers 200 with "ok":false when the sweep ran but met errors (for example Discord refusing a role change).
           # That should be visible as a red run too.
           grep -q '"ok":true' sweep.json
+
+  waitlist-retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Retry queued email when configured
+        env:
+          RETRY_URL: ${{ secrets.WAITLIST_RETRY_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$RETRY_URL" ] || [ -z "$CRON_SECRET" ]; then exit 0; fi
+          curl --proto '=https' --fail-with-body --silent --show-error --max-time 65 -X POST -H "Authorization: Bearer $CRON_SECRET" "$RETRY_URL"
