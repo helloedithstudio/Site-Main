@@ -10,6 +10,8 @@ export const JOIN_HOURS = Number(process.env.NEXT_PUBLIC_ONBOARDING_HOURS) >= 2 
  */
 export const JOIN_LIVE = process.env.NEXT_PUBLIC_JOIN_LIVE === "true";
 
+export const INVITE_ONLY = process.env.NEXT_PUBLIC_INVITE_ONLY === "true";
+
 const wholeDays = (v: string | undefined) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
 
 /**

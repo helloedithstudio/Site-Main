@@ -409,6 +409,11 @@ const R = { catalyst: "r-cat", pending: "r-pend", reminded: "r-rem", exempt: "r-
     assert.equal(u.searchParams.get("redirect_uri"), "https://site.test/api/join/callback");
     assert.equal(verifyToken(cfg.signingSecret, state, "state", NOW.getTime())?.p, "state");
   });
+  await t("invite-only mode blocks a new member without an invitation", async () => {
+    seed();
+    const result = await handleCallback(cfg, { code: "code-a-new", state }, { now: NOW.getTime(), profileOnly: true });
+    assert.match(result.redirect, /status=invitation/);
+  });
   await t("sign in: a member is handed on to GitHub with a signed link that carries only ids, not names", async () => {
     seed();
     const r = await handleCallback(cfg, { code: "code-a-new", state }, { now: NOW.getTime() });

@@ -1,5 +1,4 @@
-// Signed, expiring tokens (HMAC SHA-256) for the join flow. There are no cookies and no database: the OAuth "state" and the
-// form token are both self-contained and checked with the signing secret. Server only.
+// Signed tokens use a per-browser key supplied by the route handlers.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 

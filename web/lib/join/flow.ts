@@ -2,8 +2,7 @@
 // then submit the form. Each returns a plain result, so the route handlers stay thin and the logic can be tested against a
 // fake Discord, a fake GitHub and an in-memory store.
 //
-// No cookies: the sign-in "state", the hand-over between the two sign-ins and the form token are all signed and expire.
-// The only record kept is the one-way entry store (lib/join/store.ts), plus the Catalyst role in Discord.
+// Browser routes bind the signed states and form to a short-lived HTTP-only cookie.
 
 import type { JoinConfig } from "./config";
 import { discord, type DiscordClient } from "./discord";
@@ -27,7 +26,7 @@ export function startUrl(cfg: JoinConfig, now = Date.now()): string {
   return `https://discord.com/oauth2/authorize?${q}`;
 }
 
-type Deps = { now?: number; client?: DiscordClient; store?: EntryStore };
+type Deps = { now?: number; client?: DiscordClient; store?: EntryStore; profileOnly?: boolean; bind?: (discord: string, github: string, complete: boolean) => Promise<boolean> };
 export type CallbackResult = { redirect: string };
 
 const to = (cfg: JoinConfig, status: string, extra = "") => ({ redirect: `${cfg.siteUrl}/join?status=${status}${extra}` });
@@ -46,6 +45,7 @@ export async function handleCallback(cfg: JoinConfig, params: { code?: string | 
     // Someone who already has the Catalyst role (given by hand, or joined before the system started) is not turned away: they
     // sign in the same way to set up their Legion profile ("profile mode"). The account age rule is for new members only.
     const catalyst = member.roles.includes(cfg.roleCatalyst);
+    if (deps.profileOnly && !catalyst) return to(cfg, "invitation");
     const dcMade = discordCreatedMs(user.id);
     if (!catalyst && cfg.minDiscordDays && ageDays(dcMade, now) < cfg.minDiscordDays) return to(cfg, "account-young", `&days=${cfg.minDiscordDays}&until=${dcMade + cfg.minDiscordDays * 86_400_000}`);
 
@@ -126,6 +126,10 @@ export async function handleSubmit(cfg: JoinConfig, body: unknown, deps: Deps = 
     // role only sets up their Legion profile. Their role is not touched, there is no deadline, and the age rules were skipped.
     const profile = member.roles.includes(cfg.roleCatalyst);
 
+    if (deps.profileOnly && !profile) return { status: 403, body: { ok: false, message: "Open your invitation to continue." } };
+    if (deps.bind && (!tok.gh || !await deps.bind(tok.u, tok.gh.i, false)))
+      return { status: 409, body: { ok: false, message: "This invitation belongs to a different signup or has expired." } };
+
     // One person, one entry. Doing this before anything is granted; repeating it for the same pair is harmless.
     if (tok.gh) {
       const c = await store.claim(tok.u, tok.gh.i);
@@ -175,6 +179,8 @@ export async function handleSubmit(cfg: JoinConfig, body: unknown, deps: Deps = 
       // An existing Catalyst who unticks "show me" is taken off the page now. (Someone with a Maintainer role keeps their entry.)
       if (!prior.role || prior.role === "Catalyst") await removeDirectoryEntry(cfg, v.github).catch(() => {});
     }
+    if (deps.bind && tok.gh && !await deps.bind(tok.u, tok.gh.i, true))
+      return { status: 409, body: { ok: false, message: "Your profile was saved. Contact a Maintainer to reconcile your invitation." } };
     return { status: 200, body: { ok: true, state: "done", ...(profile ? { profile: true, listed: v.listPublicly } : {}) } };
   } catch {
     return { status: 502, body: { ok: false, message: "We could not save your form just now. Please try again in a minute." } };
