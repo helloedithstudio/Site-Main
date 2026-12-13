@@ -3,7 +3,7 @@
 
 import { timingSafeEqual } from "node:crypto";
 
-const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const same = (a: string, b: string) => Buffer.byteLength(a) === Buffer.byteLength(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 export function cronAuthorised(req: Request, secret: string): boolean {
   const given = (req.headers.get("authorization") ?? "").replace(/^Bearer /i, "");

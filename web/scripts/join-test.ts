@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { fakeDiscord } from "./fakes/discord";
 import { joinConfig, type JoinConfig } from "../lib/join/config";
 import { planSweep, type Member } from "../lib/join/plan";
-import { signToken, verifyToken } from "../lib/join/token";
+import { matchesFormSession, signToken, verifyToken } from "../lib/join/token";
 import { clean, esc, validateForm } from "../lib/join/form";
 import { runSweep, MAX_KICKS_PER_RUN } from "../lib/join/sweep";
 import { withLock } from "../lib/join/lock";
@@ -112,6 +112,16 @@ const R = { catalyst: "r-cat", pending: "r-pend", reminded: "r-rem", exempt: "r-
   // ------------------------------------------------------------ token
   const secret = "s".repeat(40);
   const base = { u: "1", n: "n", d: "", j: ago(1) };
+  await t("browser session: refreshing works, switching accounts invalidates the previous tab", () => {
+    const now = NOW.getTime();
+    const form = { ...base, p: "form" as const, e: now + HOUR, gh: { i: "1", l: "maya", n: "Maya", c: ago(30) } };
+    const first = signToken(secret, form);
+    const session = verifyToken(secret, first, "form", now)!.r;
+    assert.ok(matchesFormSession(secret, first, session, now));
+    assert.equal(matchesFormSession(secret, signToken(secret, { ...form, u: "2" }), session, now), false);
+    assert.equal(matchesFormSession(secret, first, undefined, now), false);
+    assert.equal(matchesFormSession(secret, first, session, now + 2 * HOUR), false);
+  });
   await t("token: signed tokens verify, and fail when tampered, expired, wrong purpose or wrong secret", () => {
     const tok = signToken(secret, { p: "form", ...base, e: NOW.getTime() + HOUR });
     assert.equal(verifyToken(secret, tok, "form", NOW.getTime())?.u, "1");
@@ -409,6 +419,11 @@ const R = { catalyst: "r-cat", pending: "r-pend", reminded: "r-rem", exempt: "r-
     assert.equal(u.searchParams.get("redirect_uri"), "https://site.test/api/join/callback");
     assert.equal(verifyToken(cfg.signingSecret, state, "state", NOW.getTime())?.p, "state");
   });
+  await t("invite-only mode blocks a new member without an invitation", async () => {
+    seed();
+    const result = await handleCallback(cfg, { code: "code-a-new", state }, { now: NOW.getTime(), profileOnly: true });
+    assert.match(result.redirect, /status=invitation/);
+  });
   await t("sign in: a member is handed on to GitHub with a signed link that carries only ids, not names", async () => {
     seed();
     const r = await handleCallback(cfg, { code: "code-a-new", state }, { now: NOW.getTime() });
@@ -639,6 +654,13 @@ const R = { catalyst: "r-cat", pending: "r-pend", reminded: "r-rem", exempt: "r-
     await taken.claim("someone-else", "503");
     assert.match((await handleGithubCallback(cfg, { code: "gh-503", state: await linkOf("cat-1") }, { now: NOW.getTime(), store: taken })).redirect, /status=github-taken/);
   });
+  await t("profile edits cannot restore a role removed since sign-in", async () => {
+    seed();
+    const token = signToken(cfg.signingSecret, { p: "form", ...base, u: "a-new", pm: true, gh: GH, e: NOW.getTime() + HOUR });
+    const result = await handleSubmit(cfg, { token, fields: good }, { now: NOW.getTime(), store: newStore() });
+    assert.equal(result.status, 403);
+    assert.ok(!fake.members.get("a-new")!.roles.includes(R.catalyst));
+  });
   await t("profile mode: saving changes no role, leaves a profile note instead of a deadline, records the member and lists them", async () => {
     seed();
     wipeStore();
@@ -687,6 +709,41 @@ const R = { catalyst: "r-cat", pending: "r-pend", reminded: "r-rem", exempt: "r-
     const dup = await handleSubmit(cfg, { token: formToken("cat-2"), fields: good }, { now: NOW.getTime(), store: s });
     assert.deepEqual([dup.status, dup.body.state], [409, "github-taken"]);
     assert.equal(fake.redis.get("member:cat-2"), undefined, "nothing was recorded for the duplicate");
+    wipeStore();
+  });
+  await t("submit: a failed member write leaves the invitation recoverable", async () => {
+    seed();
+    wipeStore();
+    const input = { token: formToken("a-new"), fields: good };
+    let activated = false;
+    const deps = { now: NOW.getTime(), store: newStore(), bind: async (_dc: string, _gh: string, done: boolean) => {
+      activated = done;
+      return true;
+    } };
+    const failed = await handleSubmit({ ...cfg, storeToken: "wrong-test-token" }, input, deps);
+    assert.equal(failed.status, 502);
+    assert.equal(activated, false);
+    assert.equal((await handleSubmit(cfg, input, deps)).status, 200);
+    assert.equal(activated, true);
+    wipeStore();
+  });
+  await t("submit: an invitation must match before access and completes only after activation", async () => {
+    seed();
+    wipeStore();
+    const payload = { token: formToken("a-new"), fields: good };
+    const deps = { now: NOW.getTime(), store: newStore() };
+    assert.equal((await handleSubmit(cfg, payload, { ...deps, profileOnly: true })).status, 403);
+    assert.equal((await handleSubmit(cfg, payload, { ...deps, bind: async () => false })).status, 409);
+    const calls: boolean[] = [];
+    const result = await handleSubmit(cfg, payload, { ...deps, bind: async (discord, github, complete) => {
+      assert.equal(discord, "a-new");
+      assert.ok(github);
+      assert.equal(fake.members.get(discord)!.roles.includes(R.catalyst), complete);
+      calls.push(complete);
+      return true;
+    } });
+    assert.equal(result.status, 200);
+    assert.deepEqual(calls, [false, true]);
     wipeStore();
   });
   await t("submit: a new member's completed form also records the member, dated now, and is not profile mode", async () => {

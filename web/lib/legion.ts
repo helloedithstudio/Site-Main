@@ -41,7 +41,7 @@ export const legionPage = {
     "Everyone who joins edith starts as a Catalyst, and Maintainers are the ones who earned a seat. Browse who is building what, and say hello.",
   optIn: JOIN_LIVE
     ? "Everyone who joins completes a short Catalyst form. It is private: being shown here is a separate, optional tick on it. Already in the server? Use Become a Catalyst, sign in and save your profile to be listed, or untick the box and save to be taken off."
-    : "Listing is opt-in. Already in the Discord? Use Become a Catalyst, sign in with Discord and GitHub, and tick \"Show me on the public Legion page\". There is no deadline for you. Untick it and save to be taken off.",
+    : "Public listing is optional. Profile editing is paused while registration is closed.",
   short: "That is everyone listed so far. edith is new, and this page fills up as people choose to be shown.",
   none: "Nobody matches that search. Try a different word, or clear the filters.",
   // The page shows Maintainers and Catalysts as two separate sections, each with its own heading and count.
