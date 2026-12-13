@@ -2,6 +2,8 @@ import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:
 import type { Run } from "./waitlist";
 
 const DAY = 86_400_000;
+export const MAIL_LIMIT = 300;
+const budget = "wl:mail:24h";
 const due = "wl:due";
 const cleanup = "wl:cleanup";
 const ready = "wl:verified";
@@ -136,17 +138,40 @@ export function pipeline(run: Run, secret: string, origin: string, clock = Date.
       next: now, attempts: 0, failed: undefined, sentAt: undefined, session: undefined });
   }
 
-  async function dispatch(id: string, deliver: Deliver) {
+  // Reserve before SMTP, including retries and manual sends. Counting failed
+  // attempts protects the sender even after an ambiguous timeout.
+  async function reserve(now: number) {
+    return Number(await run("EVAL", `
+      redis.call('ZREMRANGEBYSCORE',KEYS[1],'-inf',ARGV[1]-ARGV[2])
+      if redis.call('ZCARD',KEYS[1]) >= tonumber(ARGV[3]) then
+        return tonumber(redis.call('ZRANGE',KEYS[1],0,0,'WITHSCORES')[2]) + ARGV[2]
+      end
+      redis.call('ZADD',KEYS[1],ARGV[1],ARGV[4])
+      redis.call('PEXPIRE',KEYS[1],ARGV[2])
+      return 0`, 1, budget, now, DAY, MAIL_LIMIT, nonce()));
+  }
+
+  async function dispatch(id: string, deliver: Deliver, live = true) {
     const row = await read(id);
     const now = clock();
     if (!row || row.next == null || row.next > now) return "skip";
-    if (row.expires <= now || row.attempts >= 5) {
+    const invite = row.stage === "invited";
+    const lifetime = invite ? 7 * DAY : DAY;
+    if (invite && !live) {
+      await save(id, row, { ...row, next: now + 3600000 });
+      return "paused";
+    }
+    if (row.attempts >= 5) {
       await save(id, row, { ...row, next: undefined, failed: true });
       return "expired";
     }
-    const lease = { ...row, attempts: row.attempts + 1, next: now + 120000 };
+    const lease = { ...row, attempts: row.attempts + 1, next: now + 120000, expires: now + lifetime };
     if (!await save(id, row, lease)) return "skip";
-    const invite = row.stage === "invited";
+    const availableAt = await reserve(now);
+    if (availableAt) {
+      await save(id, lease, { ...row, next: availableAt, expires: availableAt + lifetime });
+      return "deferred";
+    }
     const link = (action: string) => origin + "/waitlist#" + action + "=" + ticket(id, row, action);
     try {
       await deliver({ email: decrypt(row.email), joinedAt: row.consentAt, link: link(invite ? "invite" : "verify"), leave: link("leave"), invite });
@@ -172,11 +197,11 @@ export function pipeline(run: Run, secret: string, origin: string, clock = Date.
       return #ids`, 3, cleanup, due, failed, clock());
   }
 
-  async function batch(launch: boolean, count: number, deliver: Deliver) {
+  async function batch(launch: boolean, count: number, deliver: Deliver, live = true) {
     const ids = await run("ZRANGEBYSCORE", launch ? ready : due, 0, clock(), "LIMIT", 0, count) as string[];
     return Promise.all(ids.map(async id => {
       if (launch && !await invite(id)) return "skip";
-      return dispatch(id, deliver);
+      return dispatch(id, deliver, live);
     }));
   }
   return { prune, register, redeem, sessionFor, bind, invite, dispatch, batch, idFor };

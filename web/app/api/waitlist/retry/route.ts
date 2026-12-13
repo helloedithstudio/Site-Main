@@ -12,10 +12,7 @@ export async function POST(req: Request) {
   if (!service) return new Response(null, { status: 503 });
   try {
     await service.prune();
-    const results = await service.batch(false, 5, async letter => {
-      if (letter.invite && !JOIN_LIVE) throw new Error("Onboarding paused");
-      await sendLetter(letter);
-    });
+    const results = await service.batch(false, 5, sendLetter, JOIN_LIVE);
     return Response.json({ results });
   } catch { return new Response(null, { status: 503 }); }
 }

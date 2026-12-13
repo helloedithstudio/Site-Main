@@ -15,6 +15,7 @@ function fakeRedis() {
   const counters = new Map<string, number>();
   const run: Run = async (...cmd) => {
     const [op, ...a] = cmd.map(String);
+    if (op === "EVAL" && a[2] === "wl:mail:24h") return 0;
     if (op === "GET") return hash.get(a[0]) ?? null;
     if (op === "EVAL" && a[1] === "1") return counters.set(a[2], (counters.get(a[2]) ?? 0) + 1) && counters.get(a[2]);
     if (op === "EVAL" && a[1] === "5") {
@@ -156,6 +157,24 @@ const NOW = new Date("2026-12-03T10:00:00Z");
       ["activatedAt", "consentAt", "invitedAt", "stage", "startedAt", "verifiedAt"]);
     assert.equal(await p.sessionFor(first.session), undefined);
     assert.equal(await p.invite(id, true), false);
+  });
+  await t("a full send window defers the signup without consuming a retry or shortening verification", async () => {
+    let now = NOW.getTime();
+    const later = now + 86400000;
+    const r = fakeRedis();
+    const p = pipeline(async (...args) => args[3] === "wl:mail:24h" && now < later ? later : r.run(...args), secret, "https://example.org", () => now);
+    const id = (await p.register("deferred@example.org", "/waitlist"))!;
+    let token = "";
+    const deliver = async (l: Letter) => { token = l.link.split("=")[1]; };
+    assert.equal(await p.dispatch(id, deliver), "deferred");
+    assert.equal(JSON.parse([...r.hash.values()][0]).attempts, 0);
+    assert.equal(token, "");
+    now = later;
+    assert.equal(await p.dispatch(id, deliver), "sent");
+    now += 86399000;
+    assert.ok(await p.redeem("verify", token));
+    assert.ok(await p.invite(id));
+    assert.equal(await p.dispatch(id, deliver, false), "paused");
   });
   await t("reissue invalidates an older invitation and its browser session", async () => {
     let now = NOW.getTime();
