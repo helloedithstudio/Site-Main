@@ -1,6 +1,6 @@
 // Join lock and waitlist email checks. Run:  npx tsx scripts/gate-test.ts
 import assert from "node:assert/strict";
-import { joinGate } from "../lib/join/gate";
+import { joinGate, requireDrySweep } from "../lib/join/gate";
 import { waitlistEmail } from "../lib/waitlistEmail";
 
 const LOCKED = ["/api/join/start", "/api/join/callback", "/api/join/submit", "/api/join/github/callback"];
@@ -11,7 +11,12 @@ assert.deepEqual(joinGate("/join/", false), { action: "redirect", to: "/waitlist
 for (const p of LOCKED) assert.equal(joinGate(p, false).action, "notfound", p);
 for (const p of OPEN) assert.equal(joinGate(p, false).action, "next", p);
 for (const p of ["/join", ...LOCKED, ...OPEN]) assert.equal(joinGate(p, true).action, "next", "live " + p);
-console.log("PASS  join gate, both states");
+assert.ok(requireDrySweep(false, false, false));
+assert.ok(requireDrySweep(false, true, false));
+assert.ok(requireDrySweep(true, true, false));
+assert.ok(requireDrySweep(true, false, true));
+assert.equal(requireDrySweep(true, false, false), false);
+console.log("PASS  join gate and restricted Discord sweeps");
 
 const bad = `"><script>alert(1)</script>@x.com`;
 const m = waitlistEmail({ email: bad, link: "https://example.org/verify", leave: "https://example.org/leave", invite: false, joinedAt: "2026-12-03T10:00:00Z" });

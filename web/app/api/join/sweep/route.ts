@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
+import { requireDrySweep } from "@/lib/join/gate";
+import { JOIN_LIVE, INVITE_ONLY } from "@/lib/join/constants";
 import { joinConfig } from "@/lib/join/config";
 import { runSweep } from "@/lib/join/sweep";
 
@@ -25,7 +27,7 @@ async function handle(req: Request) {
   if (!given || !same(given, c.cfg.cronSecret)) return NextResponse.json({ ok: false }, { status: 401 });
   const dry = new URL(req.url).searchParams.get("dry") === "1";
   try {
-    const result = await runSweep(c.cfg, { forceDry: dry });
+    const result = await runSweep(c.cfg, { forceDry: requireDrySweep(JOIN_LIVE, INVITE_ONLY, dry) });
     return NextResponse.json({ ok: result.errors.length === 0, ...result }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return NextResponse.json({ ok: false, message: e instanceof Error ? e.message : "failed" }, { status: 502 });
