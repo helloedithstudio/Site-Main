@@ -3,6 +3,7 @@ import type { Run } from "./waitlist";
 
 const DAY = 86_400_000;
 const due = "wl:due";
+const cleanup = "wl:cleanup";
 const ready = "wl:verified";
 const failed = "wl:failed";
 const nonce = () => randomBytes(32).toString("hex");
@@ -28,6 +29,7 @@ type Entry = {
   next?: number;
   failed?: boolean;
 };
+type Activated = Pick<Entry, "consentAt" | "verifiedAt" | "invitedAt" | "startedAt" | "activatedAt"> & { stage: "active" };
 export type Letter = { email: string; joinedAt: number; link: string; leave: string; invite: boolean };
 export type Deliver = (letter: Letter) => Promise<void>;
 
@@ -37,7 +39,8 @@ const commit = `
 if (redis.call('GET',KEYS[1]) or '') ~= ARGV[1] then return 0 end
 if ARGV[2] == '' then redis.call('DEL',KEYS[1])
 else redis.call('SET',KEYS[1],ARGV[2]) end
-for i=2,4 do
+if ARGV[7] ~= '' then redis.call('PEXPIREAT', KEYS[1], ARGV[7]) end
+for i=2,5 do
   if ARGV[i+2] == '' then redis.call('ZREM',KEYS[i],ARGV[3])
   else redis.call('ZADD',KEYS[i],ARGV[i+2],ARGV[3]) end
 end
@@ -63,10 +66,12 @@ export function pipeline(run: Run, secret: string, origin: string, clock = Date.
     const raw = await run("GET", "wl:" + id);
     return raw ? JSON.parse(String(raw)) : null;
   };
-  const save = async (id: string, before: Entry | null, after: Entry | null) =>
-    Number(await run("EVAL", commit, 4, "wl:" + id, due, ready, failed,
+  const save = async (id: string, before: Entry | null, after: Entry | Activated | null) =>
+    Number(await run("EVAL", commit, 5, "wl:" + id, due, ready, failed, cleanup,
       before ? JSON.stringify(before) : "", after ? JSON.stringify(after) : "", id,
-      after?.next ?? "", after?.stage === "verified" ? after.consentAt : "", after?.failed ? clock() : "")) === 1;
+      after && "next" in after ? after.next ?? "" : "", after?.stage === "verified" ? after.consentAt : "",
+      after && "failed" in after && after.failed ? clock() : "",
+      after?.stage === "pending" ? after.expires + 7 * DAY : "")) === 1;
   const ticket = (id: string, row: Entry, action: string) =>
     id + "." + hash([action, id, action === "leave" ? row.consentAt : row.version].join("/"));
 
@@ -86,7 +91,7 @@ export function pipeline(run: Run, secret: string, origin: string, clock = Date.
     if (!["verify", "invite", "leave"].includes(action) || !/^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(token)) return;
     const id = token.slice(0, 64);
     const row = await read(id);
-    if (!row || ticket(id, row, action) !== token || row.stage === "active") return;
+    if (!row || row.stage === "active" || ticket(id, row, action) !== token) return;
     if (action === "leave") return await save(id, row, null) ? { ok: true } : undefined;
     const now = clock();
     if (row.expires <= now) return;
@@ -117,7 +122,8 @@ export function pipeline(run: Run, secret: string, origin: string, clock = Date.
     if (row.identity && row.identity !== identity) return false;
     if (complete && row.identity !== identity) return false;
     return save(id, row, complete
-      ? { ...row, stage: "active", activatedAt: clock(), session: undefined }
+      ? { stage: "active", consentAt: row.consentAt, verifiedAt: row.verifiedAt,
+          invitedAt: row.invitedAt, startedAt: row.startedAt, activatedAt: clock() }
       : { ...row, identity });
   }
 
@@ -153,6 +159,19 @@ export function pipeline(run: Run, secret: string, origin: string, clock = Date.
     return "sent";
   }
 
+  // Redis TTL deletes the private payload. Reap empty queue entries even
+  // when the record was already evicted, without touching a new signup.
+  async function prune() {
+    return run("EVAL", `
+      local ids = redis.call('ZRANGEBYSCORE', KEYS[1], 0, ARGV[1], 'LIMIT', 0, 200)
+      for _, id in ipairs(ids) do
+        if redis.call('EXISTS','wl:' .. id) == 0 then
+          for i=1,3 do redis.call('ZREM',KEYS[i],id) end
+        end
+      end
+      return #ids`, 3, cleanup, due, failed, clock());
+  }
+
   async function batch(launch: boolean, count: number, deliver: Deliver) {
     const ids = await run("ZRANGEBYSCORE", launch ? ready : due, 0, clock(), "LIMIT", 0, count) as string[];
     return Promise.all(ids.map(async id => {
@@ -160,5 +179,5 @@ export function pipeline(run: Run, secret: string, origin: string, clock = Date.
       return dispatch(id, deliver);
     }));
   }
-  return { register, redeem, sessionFor, bind, invite, dispatch, batch, idFor };
+  return { prune, register, redeem, sessionFor, bind, invite, dispatch, batch, idFor };
 }

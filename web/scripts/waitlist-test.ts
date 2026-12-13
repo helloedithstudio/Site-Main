@@ -17,9 +17,9 @@ function fakeRedis() {
     const [op, ...a] = cmd.map(String);
     if (op === "GET") return hash.get(a[0]) ?? null;
     if (op === "EVAL" && a[1] === "1") return counters.set(a[2], (counters.get(a[2]) ?? 0) + 1) && counters.get(a[2]);
-    if (op === "EVAL" && a[1] === "4") {
-      if ((hash.get(a[2]) ?? "") !== a[6]) return 0;
-      if (a[7]) hash.set(a[2], a[7]);
+    if (op === "EVAL" && a[1] === "5") {
+      if ((hash.get(a[2]) ?? "") !== a[7]) return 0;
+      if (a[8]) hash.set(a[2], a[8]);
       else hash.delete(a[2]);
       return 1;
     }
@@ -152,6 +152,8 @@ const NOW = new Date("2026-12-03T10:00:00Z");
     assert.ok(await p.bind(first.session, "user", "github"));
     assert.equal(await p.bind(first.session, "other", "github"), false);
     assert.ok(await p.bind(first.session, "user", "github", true));
+    assert.deepEqual(Object.keys(JSON.parse([...r.hash.values()][0])).sort(),
+      ["activatedAt", "consentAt", "invitedAt", "stage", "startedAt", "verifiedAt"]);
     assert.equal(await p.sessionFor(first.session), undefined);
     assert.equal(await p.invite(id, true), false);
   });
